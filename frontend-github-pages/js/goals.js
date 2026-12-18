@@ -1,3 +1,5 @@
+state.highlightedGoalId = '';
+
 function initGoalMonthAndYearOptions() {
   const mSelect = document.getElementById('goalMonthSelect');
   if (mSelect) mSelect.innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">Tháng ${i + 1}</option>`).join('');
@@ -44,8 +46,9 @@ function renderGoalsPage() {
         const prog = st.total > 0
           ? `<div class="goal-card-progress-mini"><div class="mini-bar-bg"><span class="stacked-seg-done" style="width:${st.donePct.toFixed(1)}%"></span><span class="stacked-seg-doing" style="width:${st.doingPct.toFixed(1)}%"></span><span class="stacked-seg-todo" style="width:${st.todoPct.toFixed(1)}%"></span></div><span>${st.done}/${st.total}</span></div>`
           : '';
+        const isHl = state.highlightedGoalId === gl.maMucTieu;
         return `
-          <div class="task-card goal-card-stacked ${getStatusClass(gl.trangThai)}" draggable="true" data-goal-id="${escapeHtml(gl.maMucTieu)}" title="Click xem/sửa • Kéo thả đổi tháng/nhóm • Chuột phải đổi nhanh trạng thái">
+          <div class="task-card goal-card-stacked ${getStatusClass(gl.trangThai)} ${isHl ? 'is-search-highlight' : ''}" draggable="true" data-goal-id="${escapeHtml(gl.maMucTieu)}" title="Click xem/sửa • Kéo thả đổi tháng/nhóm • Chuột phải đổi nhanh trạng thái">
             <div class="goal-card-title">${escapeHtml(gl.tenMucTieu)}</div>
             ${prog}
           </div>
@@ -237,7 +240,97 @@ async function quickUpdateGoalStatus(goal, nextStatus) {
 }
 
 /* ==========================================================================
-   POPUP MỤC TIÊU NĂM
+   THANH TÌM KIẾM MỤC TIÊU TRONG NĂM + HÀO QUANG XANH LÁ
+   ========================================================================== */
+
+function setupGoalPageSearch() {
+  const input = document.getElementById('goalPageSearchInput');
+  const clearBtn = document.getElementById('btnClearGoalPageSearch');
+  const dd = document.getElementById('goalPageSearchSuggestions');
+  if (!input || !clearBtn || !dd) return;
+
+  const renderSuggestions = () => {
+    const q = input.value.trim().toLowerCase();
+    clearBtn.classList.toggle('hidden', !q);
+    if (!q) {
+      dd.classList.add('hidden');
+      if (state.highlightedGoalId) {
+        state.highlightedGoalId = '';
+        renderGoalsPage();
+      }
+      return;
+    }
+
+    const gMap = {};
+    state.groups.forEach((g) => { gMap[g.maNhomCongViec] = g.tenNhomCongViec; });
+
+    const matches = state.goals.filter((gl) => {
+      if (Number(gl.namThucHien) !== state.goalsYear) return false;
+      const gName = (gMap[gl.nhomCongViec] || '').toLowerCase();
+      return (
+        gl.tenMucTieu.toLowerCase().includes(q) ||
+        gName.includes(q) ||
+        gl.trangThai.toLowerCase().includes(q)
+      );
+    });
+
+    if (!matches.length) {
+      dd.innerHTML = `<div class="suggestion-item" style="color:#94a3b8;cursor:default;">Không tìm thấy mục tiêu phù hợp trong năm ${state.goalsYear}</div>`;
+    } else {
+      dd.innerHTML = matches.slice(0, 25).map((gl) => {
+        const gName = gMap[gl.nhomCongViec] || 'Chưa phân nhóm';
+        const pillCls = gl.trangThai === 'Đã hoàn thành' ? 'pill-done' : gl.trangThai === 'Đang thực hiện' ? 'pill-doing' : 'pill-todo';
+        return `
+          <div class="suggestion-item suggestion-item-stacked" data-search-goal="${escapeHtml(gl.maMucTieu)}">
+            <div class="sug-main-title">${escapeHtml(gl.tenMucTieu)}</div>
+            <div class="sug-sub-row">
+              <span>${escapeHtml(gName)}</span>
+              <span>• Tháng ${gl.thangThucHien}/${gl.namThucHien}</span>
+              <span class="stat-pill ${pillCls}">${escapeHtml(gl.trangThai)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      dd.querySelectorAll('[data-search-goal]').forEach((item) => {
+        item.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          const goalId = item.dataset.searchGoal;
+          const gl = state.goals.find((x) => x.maMucTieu === goalId);
+          state.highlightedGoalId = goalId;
+          if (gl) input.value = gl.tenMucTieu;
+          clearBtn.classList.remove('hidden');
+          dd.classList.add('hidden');
+          renderGoalsPage();
+
+          setTimeout(() => {
+            const el = document.querySelector(`[data-goal-id="${CSS.escape(goalId)}"]`);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+          }, 60);
+        });
+      });
+    }
+    dd.classList.remove('hidden');
+  };
+
+  input.addEventListener('input', renderSuggestions);
+  input.addEventListener('focus', () => { if (input.value.trim()) renderSuggestions(); });
+  clearBtn.addEventListener('click', () => {
+    input.value = '';
+    clearBtn.classList.add('hidden');
+    dd.classList.add('hidden');
+    state.highlightedGoalId = '';
+    renderGoalsPage();
+  });
+  document.addEventListener('click', (e) => {
+    if (!document.getElementById('goalPageSearchContainer')?.contains(e.target)) {
+      dd.classList.add('hidden');
+    }
+  });
+}
+
+/* ==========================================================================
+   POPUP MỤC TIÊU NĂM (THÊM / XOÁ CÔNG VIỆC LƯU NGAY)
    ========================================================================== */
 
 function openGoalModal(goal = null, defaultGroupId = '', defaultMonth = 1, defaultYear = getVietnamNow().getFullYear()) {
@@ -301,15 +394,31 @@ function renderGoalStatusButtons() {
 function renderGoalLinkedTasksAndProgress() {
   const st = computeTaskProgressStats(state.goalLinkedTaskIds);
   document.getElementById('goalProgressSummaryText').textContent = `${st.total} công việc (Hoàn thành ${st.done}/${st.total})`;
-  document.getElementById('goalStackedBar').innerHTML = st.total ? `<div class="stacked-seg-todo" style="width:${st.todoPct.toFixed(1)}%"></div><div class="stacked-seg-doing" style="width:${st.doingPct.toFixed(1)}%"></div><div class="stacked-seg-done" style="width:${st.donePct.toFixed(1)}%"></div>` : '';
-  document.getElementById('goalStackedLegend').innerHTML = `<span class="stacked-legend-chip"><i class="dot dot-todo"></i> Chưa thực hiện: ${st.todo} (${st.todoPct.toFixed(1)}%)</span><span class="stacked-legend-chip"><i class="dot dot-doing"></i> Đang thực hiện: ${st.doing} (${st.doingPct.toFixed(1)}%)</span><span class="stacked-legend-chip"><i class="dot dot-done"></i> Đã hoàn thành: ${st.done} (${st.donePct.toFixed(1)}%)</span>`;
+  document.getElementById('goalStackedBar').innerHTML = st.total ? `<div class="stacked-seg-done" style="width:${st.donePct.toFixed(1)}%"></div><div class="stacked-seg-doing" style="width:${st.doingPct.toFixed(1)}%"></div><div class="stacked-seg-todo" style="width:${st.todoPct.toFixed(1)}%"></div>` : '';
+  document.getElementById('goalStackedLegend').innerHTML = `<span class="stacked-legend-chip"><i class="dot dot-done"></i> Đã hoàn thành: ${st.done} (${st.donePct.toFixed(1)}%)</span><span class="stacked-legend-chip"><i class="dot dot-doing"></i> Đang thực hiện: ${st.doing} (${st.doingPct.toFixed(1)}%)</span><span class="stacked-legend-chip"><i class="dot dot-todo"></i> Chưa thực hiện: ${st.todo} (${st.todoPct.toFixed(1)}%)</span>`;
 
   const listEl = document.getElementById('goalLinkedTasksList');
   const tasks = state.goalLinkedTaskIds.map((id) => state.tasks.find((t) => t.maCongViec === id)).filter(Boolean);
   if (!tasks.length) { listEl.innerHTML = `<div style="font-size:12.5px;color:#64748b;padding:6px 2px;">Chưa có công việc nào gắn với mục tiêu này.</div>`; return; }
 
   listEl.innerHTML = tasks.map((t) => `<div class="linked-task-row"><div class="linked-task-info"><span class="linked-task-title">${escapeHtml(t.tenCongViec)}</span><div class="linked-task-meta"><span>Ngày: <strong>${escapeHtml(t.ngayThucHien)}</strong></span><span class="stat-pill ${t.trangThai === 'Đã hoàn thành' ? 'pill-done' : t.trangThai === 'Đang thực hiện' ? 'pill-doing' : 'pill-todo'}">${escapeHtml(t.trangThai)}</span></div></div><button type="button" class="btn-unlink" data-unlink-task="${escapeHtml(t.maCongViec)}">&times;</button></div>`).join('');
-  listEl.querySelectorAll('[data-unlink-task]').forEach((b) => b.addEventListener('click', () => { state.goalLinkedTaskIds = state.goalLinkedTaskIds.filter((id) => id !== b.dataset.unlinkTask); renderGoalLinkedTasksAndProgress(); }));
+
+  listEl.querySelectorAll('[data-unlink-task]').forEach((b) => b.addEventListener('click', async () => {
+    const taskId = b.dataset.unlinkTask;
+    state.goalLinkedTaskIds = state.goalLinkedTaskIds.filter((id) => id !== taskId);
+
+    if (state.editingGoal) {
+      const maMT = state.editingGoal.maMucTieu;
+      state.goalTasks = state.goalTasks.filter((l) => !(l.maMucTieu === maMT && l.maCongViec === taskId));
+      renderGoalLinkedTasksAndProgress();
+      renderCurrentPage();
+      setSyncStatus(1);
+      await callApi('unlinkGoalTask', { maMucTieu: maMT, maCongViec: taskId }, false);
+      setSyncStatus(-1);
+    } else {
+      renderGoalLinkedTasksAndProgress();
+    }
+  }));
 }
 
 function setupGoalGroupAutocomplete() {
@@ -337,7 +446,28 @@ function setupGoalTaskAutocomplete() {
       return !q || t.tenCongViec.toLowerCase().includes(q) || t.ngayThucHien.toLowerCase().includes(q) || t.trangThai.toLowerCase().includes(q);
     });
     dd.innerHTML = !list.length ? `<div class="suggestion-item" style="color:#94a3b8;cursor:default;">Không có công việc phù hợp trong năm ${yr}</div>` : list.slice(0, 25).map((t) => `<div class="suggestion-item suggestion-item-stacked" data-pick-task="${escapeHtml(t.maCongViec)}"><div class="sug-main-title">${escapeHtml(t.tenCongViec)}</div><div class="sug-sub-row"><span>${escapeHtml(t.ngayThucHien)}</span><span class="stat-pill ${t.trangThai === 'Đã hoàn thành' ? 'pill-done' : t.trangThai === 'Đang thực hiện' ? 'pill-doing' : 'pill-todo'}">${escapeHtml(t.trangThai)}</span></div></div>`).join('');
-    dd.querySelectorAll('[data-pick-task]').forEach((it) => it.addEventListener('mousedown', (e) => { e.preventDefault(); state.goalLinkedTaskIds.push(it.dataset.pickTask); renderGoalLinkedTasksAndProgress(); input.value = ''; dd.classList.add('hidden'); }));
+
+    dd.querySelectorAll('[data-pick-task]').forEach((it) => it.addEventListener('mousedown', async (e) => {
+      e.preventDefault();
+      const taskId = it.dataset.pickTask;
+      if (!state.goalLinkedTaskIds.includes(taskId)) state.goalLinkedTaskIds.push(taskId);
+      input.value = '';
+      dd.classList.add('hidden');
+
+      if (state.editingGoal) {
+        const maMT = state.editingGoal.maMucTieu;
+        if (!state.goalTasks.some((l) => l.maMucTieu === maMT && l.maCongViec === taskId)) {
+          state.goalTasks.push({ maMucTieu: maMT, maCongViec: taskId });
+        }
+        renderGoalLinkedTasksAndProgress();
+        renderCurrentPage();
+        setSyncStatus(1);
+        await callApi('linkGoalTask', { maMucTieu: maMT, maCongViec: taskId }, false);
+        setSyncStatus(-1);
+      } else {
+        renderGoalLinkedTasksAndProgress();
+      }
+    }));
     dd.classList.remove('hidden');
   };
   input.addEventListener('focus', () => render(input.value));
@@ -364,15 +494,37 @@ async function handleCreateInlineTaskForGoal() {
   if (!tenCongViec || !isoDate) { err.textContent = 'Vui lòng nhập tên và ngày thực hiện công việc mới.'; err.classList.remove('hidden'); return; }
   const maCongViec = generatePreviewCode('CV'), ngayThucHien = isoToDmy(isoDate);
   const nhomCongViec = document.getElementById('inlineTaskGroupSelect').value, trangThai = document.getElementById('inlineTaskStatusSelect').value;
+  const maMT = state.editingGoal ? state.editingGoal.maMucTieu : '';
+
   state.tasks.push({ maCongViec, tenCongViec, moTa: '', nhomCongViec, ngayThucHien, trangThai });
   state.goalLinkedTaskIds.push(maCongViec);
-  document.getElementById('inlineNewTaskBox').classList.add('hidden'); renderGoalLinkedTasksAndProgress();
+  if (maMT) state.goalTasks.push({ maMucTieu: maMT, maCongViec });
+
+  document.getElementById('inlineNewTaskBox').classList.add('hidden');
+  renderGoalLinkedTasksAndProgress();
+  if (maMT) renderCurrentPage();
+
   setSyncStatus(1);
-  const res = await callApi('saveTask', { isEdit: false, maCongViec, tenCongViec, moTa: '', nhomCongViec, ngayThucHien, trangThai }, false);
+  const res = await callApi('saveTask', {
+    isEdit: false,
+    maCongViec,
+    tenCongViec,
+    moTa: '',
+    nhomCongViec,
+    ngayThucHien,
+    trangThai,
+    goalIds: maMT ? [maMT] : []
+  }, false);
   setSyncStatus(-1);
+
   if (res && res.success && res.task) {
-    const idx = state.tasks.findIndex((t) => t.maCongViec === maCongViec); if (idx !== -1) state.tasks[idx] = res.task;
-    if (res.task.maCongViec !== maCongViec) { state.goalLinkedTaskIds = state.goalLinkedTaskIds.map((id) => id === maCongViec ? res.task.maCongViec : id); renderGoalLinkedTasksAndProgress(); }
+    const idx = state.tasks.findIndex((t) => t.maCongViec === maCongViec);
+    if (idx !== -1) state.tasks[idx] = res.task;
+    if (res.task.maCongViec !== maCongViec) {
+      state.goalLinkedTaskIds = state.goalLinkedTaskIds.map((id) => id === maCongViec ? res.task.maCongViec : id);
+      if (Array.isArray(res.goalTasks)) state.goalTasks = res.goalTasks;
+      renderGoalLinkedTasksAndProgress();
+    }
   }
 }
 
@@ -419,7 +571,9 @@ function bindGoalEvents() {
   document.getElementById('btnNextGoalYear').addEventListener('click', () => { if (state.goalsYear < getVietnamNow().getFullYear() + 5) { state.goalsYear++; renderCurrentPage(); } });
   document.getElementById('btnCurrentGoalYear').addEventListener('click', () => { state.goalsYear = getVietnamNow().getFullYear(); renderCurrentPage(); });
   document.getElementById('btnQuickNewGoal').addEventListener('click', () => { const now = getVietnamNow(); openGoalModal(null, '', state.goalsYear === now.getFullYear() ? now.getMonth() + 1 : 1, state.goalsYear); });
-  setupGoalGroupAutocomplete(); setupGoalTaskAutocomplete();
+  setupGoalPageSearch();
+  setupGoalGroupAutocomplete();
+  setupGoalTaskAutocomplete();
   document.getElementById('goalYearSelect').addEventListener('change', () => { document.getElementById('goalTasksYearLabel').textContent = `Năm ${document.getElementById('goalYearSelect').value}`; });
   document.getElementById('btnToggleInlineNewTask').addEventListener('click', toggleInlineNewTaskBox);
   document.getElementById('btnCancelInlineTask').addEventListener('click', () => document.getElementById('inlineNewTaskBox').classList.add('hidden'));

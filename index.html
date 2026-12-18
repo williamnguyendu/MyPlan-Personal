@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Plan - Quản lý Kế hoạch &amp; Mục tiêu</title>
-  <!-- Favicon biểu tượng lập kế hoạch (Lịch & dấu tick hoàn thành) -->
+  <!-- Favicon biểu tượng lập kế hoạch -->
   <link
     rel="icon"
     type="image/svg+xml"
@@ -21,10 +21,9 @@
   <link rel="stylesheet" href="frontend-github-pages/css/mobile.css" />
 </head>
 <body>
-  <!-- MÀN HÌNH ĐĂNG NHẬP (CLEAN & MODERN 2 BOX) -->
+  <!-- MÀN HÌNH ĐĂNG NHẬP -->
   <section id="loginView" class="login-wrapper">
     <div class="login-container">
-      <!-- Box 1: Thông tin Web App My Plan & Tiến độ ngày còn lại trong năm -->
       <div class="login-info-box">
         <div class="login-info-top">
           <div class="login-brand-pill">
@@ -34,7 +33,6 @@
           <h1>Lập kế hoạch gọn gàng,<br />chạm đích <span class="text-gradient">mỗi ngày.</span></h1>
         </div>
 
-        <!-- Thanh tiến độ số ngày còn lại trong năm hiện tại -->
         <div class="login-preview-card year-countdown-card">
           <div class="preview-header">
             <span class="preview-title">Tiến độ năm <span id="loginYearTitle">2026</span></span>
@@ -63,7 +61,6 @@
         </div>
       </div>
 
-      <!-- Box 2: Khung đăng nhập -->
       <div class="login-form-box">
         <div class="form-header">
           <div class="login-mini-logo">MP</div>
@@ -136,7 +133,7 @@
     </header>
 
     <div class="app-body">
-      <!-- LEFT MENU (Mặc định thu gọn, Mục tiêu năm nằm trên cùng) -->
+      <!-- LEFT MENU (Mặc định thu gọn, Mobile chuyển thành Bottom Bar) -->
       <aside id="leftSidebar" class="sidebar collapsed">
         <nav class="sidebar-nav">
           <button class="nav-item" data-page="goals" title="Mục tiêu năm">
@@ -180,7 +177,7 @@
 
       <!-- MAIN CONTENT -->
       <main class="main-content">
-        <!-- TRANG 0: MỤC TIÊU NĂM (MA TRẬN 12 THÁNG x NHÓM CÔNG VIỆC) -->
+        <!-- TRANG 0: MỤC TIÊU NĂM -->
         <section id="pageGoals" class="page-section hidden">
           <div class="calendar-toolbar">
             <div class="toolbar-nav">
@@ -202,6 +199,25 @@
             </div>
           </div>
 
+          <!-- Thanh tìm kiếm Mục tiêu năm -->
+          <div class="page-search-bar">
+            <div class="searchable-select page-search-wrap" id="goalPageSearchContainer">
+              <svg class="page-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="text"
+                id="goalPageSearchInput"
+                class="page-search-input"
+                placeholder="Tìm kiếm mục tiêu trong năm (Tên mục tiêu, nhóm, trạng thái)..."
+                autocomplete="off"
+              />
+              <button type="button" id="btnClearGoalPageSearch" class="page-search-clear hidden" title="Xoá tìm kiếm">&times;</button>
+              <div id="goalPageSearchSuggestions" class="suggestions-dropdown hidden"></div>
+            </div>
+          </div>
+
           <div class="calendar-table-wrapper">
             <table class="week-table goals-matrix-table">
               <thead id="goalsMatrixHead"></thead>
@@ -210,7 +226,7 @@
           </div>
         </section>
 
-        <!-- TRANG 1: LỊCH CÔNG VIỆC (TUẦN / THÁNG) -->
+        <!-- TRANG 1: LỊCH CÔNG VIỆC -->
         <section id="pageCalendar" class="page-section">
           <div class="calendar-toolbar">
             <div class="toolbar-nav">
@@ -233,6 +249,25 @@
                 <button id="btnViewMonth" class="switch-btn">Tháng</button>
               </div>
               <button id="btnRefreshData" class="btn-outline">Đồng bộ</button>
+            </div>
+          </div>
+
+          <!-- Thanh tìm kiếm Công việc trong năm -->
+          <div class="page-search-bar">
+            <div class="searchable-select page-search-wrap" id="taskPageSearchContainer">
+              <svg class="page-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="text"
+                id="taskPageSearchInput"
+                class="page-search-input"
+                placeholder="Tìm kiếm công việc trong năm (Tên công việc, nhóm, ngày thực hiện, trạng thái)..."
+                autocomplete="off"
+              />
+              <button type="button" id="btnClearTaskPageSearch" class="page-search-clear hidden" title="Xoá tìm kiếm">&times;</button>
+              <div id="taskPageSearchSuggestions" class="suggestions-dropdown hidden"></div>
             </div>
           </div>
 
@@ -259,7 +294,7 @@
           </div>
         </section>
 
-        <!-- TRANG 2: THỐNG KÊ MẬT ĐỘ, BIỂU ĐỒ ĐƯỜNG, MỤC TIÊU NĂM & 2 BIỂU ĐỒ TRÒN -->
+        <!-- TRANG 2: THỐNG KÊ -->
         <section id="pageStats" class="page-section hidden">
           <div class="section-header">
             <div>
@@ -273,7 +308,6 @@
             </div>
           </div>
 
-          <!-- Bảng 1: Heatmap Ngày x Tháng (Có bộ lọc theo TenNhomCongViec) -->
           <div class="panel-card">
             <div class="panel-head">
               <div>
@@ -303,7 +337,6 @@
             </div>
           </div>
 
-          <!-- Biểu đồ đường (Line Chart): Tổng số lượng công việc theo từng tháng trong năm -->
           <div class="panel-card">
             <div class="panel-head">
               <div>
@@ -322,7 +355,6 @@
             <div id="monthlyLineChartContainer" class="line-chart-wrap"></div>
           </div>
 
-          <!-- Bảng 2: Heatmap Nhóm công việc x 12 Tháng -->
           <div class="panel-card">
             <div class="panel-head">
               <div>
@@ -335,7 +367,6 @@
             </div>
           </div>
 
-          <!-- Bảng 3: Bảng thống kê Mục tiêu năm -->
           <div class="panel-card">
             <div class="panel-head">
               <div>
@@ -353,7 +384,6 @@
             </div>
           </div>
 
-          <!-- Khối 2 Biểu đồ tròn -->
           <div class="panel-card">
             <div class="panel-head">
               <div>
@@ -389,7 +419,7 @@
           </div>
         </section>
 
-        <!-- TRANG 3: CÀI ĐẶT NHÓM CÔNG VIỆC -->
+        <!-- TRANG 3: CÀI ĐẶT NHÓM -->
         <section id="pageGroups" class="page-section hidden">
           <div class="section-header">
             <div>
@@ -445,13 +475,7 @@
             <div class="form-group">
               <label for="groupSearchInput">Nhóm công việc <span class="req">*</span></label>
               <div class="searchable-select" id="groupSelectContainer">
-                <input
-                  type="text"
-                  id="groupSearchInput"
-                  placeholder="Gõ để tìm kiếm nhóm công việc..."
-                  autocomplete="off"
-                  required
-                />
+                <input type="text" id="groupSearchInput" placeholder="Gõ để tìm kiếm nhóm công việc..." autocomplete="off" required />
                 <input type="hidden" id="selectedGroupId" />
                 <div id="groupSuggestions" class="suggestions-dropdown hidden"></div>
               </div>
@@ -460,12 +484,7 @@
             <div class="form-group">
               <label for="taskGoalSearchInput">Mục tiêu năm (<span id="taskGoalYearHint"></span>)</label>
               <div class="searchable-select" id="taskGoalSelectContainer">
-                <input
-                  type="text"
-                  id="taskGoalSearchInput"
-                  placeholder="Tìm &amp; chọn mục tiêu trong năm..."
-                  autocomplete="off"
-                />
+                <input type="text" id="taskGoalSearchInput" placeholder="Tìm &amp; chọn mục tiêu trong năm..." autocomplete="off" />
                 <div id="taskGoalSuggestions" class="suggestions-dropdown hidden"></div>
               </div>
               <div id="taskSelectedGoalsChips" class="linked-chips-wrap"></div>
@@ -475,13 +494,7 @@
           <div class="task-col-right">
             <div class="form-group">
               <label for="taskTitle">Tên công việc <span class="req">*</span></label>
-              <input
-                type="text"
-                id="taskTitle"
-                class="input-hero-title"
-                placeholder="Nhập tiêu đề công việc chính..."
-                required
-              />
+              <input type="text" id="taskTitle" class="input-hero-title" placeholder="Nhập tiêu đề công việc chính..." required />
             </div>
 
             <div class="form-group flex-grow-group">
@@ -540,12 +553,7 @@
             <div class="form-group">
               <label for="goalGroupSearchInput">Nhóm công việc (Không bắt buộc)</label>
               <div class="searchable-select" id="goalGroupSelectContainer">
-                <input
-                  type="text"
-                  id="goalGroupSearchInput"
-                  placeholder="Để trống hoặc gõ tìm nhóm..."
-                  autocomplete="off"
-                />
+                <input type="text" id="goalGroupSearchInput" placeholder="Để trống hoặc gõ tìm nhóm..." autocomplete="off" />
                 <input type="hidden" id="selectedGoalGroupId" />
                 <div id="goalGroupSuggestions" class="suggestions-dropdown hidden"></div>
               </div>
@@ -561,13 +569,7 @@
           <div class="task-col-right">
             <div class="form-group">
               <label for="goalTitle">Tên mục tiêu <span class="req">*</span></label>
-              <input
-                type="text"
-                id="goalTitle"
-                class="input-hero-title"
-                placeholder="Nhập tên mục tiêu trọng tâm..."
-                required
-              />
+              <input type="text" id="goalTitle" class="input-hero-title" placeholder="Nhập tên mục tiêu trọng tâm..." required />
             </div>
 
             <div class="form-group">
@@ -582,12 +584,7 @@
               </div>
 
               <div class="searchable-select" id="goalTaskSearchContainer">
-                <input
-                  type="text"
-                  id="goalTaskSearchInput"
-                  placeholder="Tìm công việc có sẵn trong năm (tên, ngày thực hiện, trạng thái)..."
-                  autocomplete="off"
-                />
+                <input type="text" id="goalTaskSearchInput" placeholder="Tìm công việc có sẵn trong năm (tên, ngày thực hiện, trạng thái)..." autocomplete="off" />
                 <div id="goalTaskSuggestions" class="suggestions-dropdown hidden"></div>
               </div>
 
@@ -784,17 +781,12 @@
         <span class="loader-star star-3">✦</span>
         <div class="rocket-wrapper">
           <svg class="rocket-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Khói & Lửa phản lực -->
             <path class="rocket-flame" d="M26 48C26 48 28 60 32 62C36 60 38 48 38 48H26Z" fill="url(#flameGrad)" />
-            <!-- Cánh trái & phải -->
             <path d="M22 36L12 46L22 44V36Z" fill="#0ea5e9" />
             <path d="M42 36L52 46L42 44V36Z" fill="#0ea5e9" />
-            <!-- Thân tên lửa -->
             <path d="M32 6C24 16 22 28 22 44H42C42 28 40 16 32 6Z" fill="url(#bodyGrad)" stroke="#1d4ed8" stroke-width="2" />
-            <!-- Cửa sổ kính -->
             <circle cx="32" cy="26" r="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5" />
             <circle cx="30" cy="24" r="1.8" fill="#ffffff" />
-            <!-- Đáy ống xả -->
             <rect x="25" y="44" width="14" height="4" rx="2" fill="#1e293b" />
             <defs>
               <linearGradient id="bodyGrad" x1="22" y1="6" x2="42" y2="44" gradientUnits="userSpaceOnUse">

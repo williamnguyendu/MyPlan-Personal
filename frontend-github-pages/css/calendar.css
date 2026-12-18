@@ -79,6 +79,7 @@ th.weekend-col .th-day-stats { border-color: #fecdd3; }
   max-height: calc(100vh - 220px);
   box-shadow: var(--shadow-card);
   position: relative;
+  z-index: 1;
 }
 .week-table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1180px; table-layout: fixed; }
 .goals-matrix-table { min-width: 2420px; }
@@ -253,7 +254,7 @@ th.weekend-col .th-day-stats { border-color: #fecdd3; }
 .flex-grow-group textarea { flex: 1; min-height: 165px; resize: vertical; }
 
 .searchable-select { position: relative; }
-.suggestions-dropdown { position: absolute; top: calc(100% + 5px); left: 0; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; max-height: 210px; overflow-y: auto; box-shadow: var(--shadow-float); z-index: 30; }
+.suggestions-dropdown { position: absolute; top: calc(100% + 5px); left: 0; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; max-height: 210px; overflow-y: auto; box-shadow: var(--shadow-float); z-index: 80; }
 .suggestion-item { padding: 9px 12px; cursor: pointer; font-size: 13px; font-weight: 500; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #f1f5f9; }
 .suggestion-item:last-child { border-bottom: none; }
 .suggestion-item:hover, .suggestion-item.selected { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
@@ -293,4 +294,94 @@ th.weekend-col .th-day-stats { border-color: #fecdd3; }
 
 @media (max-width: 960px) {
   .task-split-layout { grid-template-columns: 1fr; }
+}
+
+/* ==========================================================================
+   THANH TÌM KIẾM TRÊN TRANG LỊCH & MỤC TIÊU NĂM
+   ========================================================================== */
+.page-search-bar {
+  margin-bottom: 14px;
+  position: relative;
+  z-index: 50;
+}
+
+.page-search-wrap {
+  position: relative;
+  width: 100%;
+  z-index: 50;
+}
+
+.page-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.page-search-input {
+  width: 100%;
+  padding: 11px 40px 11px 42px !important;
+  border: 1.5px solid var(--border-strong) !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  font-size: 13.5px !important;
+  font-weight: 500;
+  box-shadow: var(--shadow-xs);
+}
+
+.page-search-input:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.14) !important;
+}
+
+.page-search-clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.page-search-clear:hover {
+  background: #cbd5e1;
+  color: #0f172a;
+}
+
+/* ==========================================================================
+   HIỆU ỨNG HÀO QUANG XANH LÁ NỔI BẬT KHI CHỌN KẾT QUẢ TÌM KIẾM
+   ========================================================================== */
+.task-card.is-search-highlight {
+  border-color: #10b981 !important;
+  border-left-color: #059669 !important;
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%) !important;
+  color: #065f46 !important;
+  animation: searchGreenGlow 1.5s ease-out infinite !important;
+  z-index: 5;
+}
+
+@keyframes searchGreenGlow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7), 0 0 12px rgba(16, 185, 129, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 11px rgba(16, 185, 129, 0), 0 0 18px rgba(16, 185, 129, 0.25);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0), 0 0 12px rgba(16, 185, 129, 0.45);
+  }
 }

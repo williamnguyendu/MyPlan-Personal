@@ -1,6 +1,5 @@
-/**
- * Icon SVG tương ứng cho 3 trạng thái công việc
- */
+state.highlightedTaskId = '';
+
 function getStatusIconSvg(status) {
   if (status === 'Đã hoàn thành') {
     return `<svg viewBox="0 0 20 20" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8" fill="#10b981" fill-opacity="0.14"></circle><path d="M6.5 10.2l2.4 2.4 4.8-5"></path></svg>`;
@@ -11,9 +10,6 @@ function getStatusIconSvg(status) {
   return `<svg viewBox="0 0 20 20" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7.5" stroke-dasharray="3.2 2.4"></circle></svg>`;
 }
 
-/**
- * Kiểm tra công việc quá hạn: thuộc ngày trong quá khứ (GMT+7) và chưa hoàn thành
- */
 function isTaskOverdue(task) {
   if (!task || task.trangThai === 'Đã hoàn thành') return false;
   const parsed = parseTaskDMY(task.ngayThucHien);
@@ -27,12 +23,13 @@ function isTaskOverdue(task) {
 
 function buildTaskCardHtml(task, groupLabelHtml = '') {
   const overdue = isTaskOverdue(task);
+  const isHl = state.highlightedTaskId === task.maCongViec;
   const titleHint = overdue
     ? '⚠ Công việc quá hạn! Click xem/sửa • Kéo thả sang ngày hiện tại/tương lai • Chuột phải đổi trạng thái'
     : 'Click xem/sửa • Kéo thả để đổi ngày/nhóm • Chuột phải đổi nhanh trạng thái';
 
   return `
-    <div class="task-card ${getStatusClass(task.trangThai)} ${overdue ? 'is-overdue' : ''}" draggable="true" data-task-id="${escapeHtml(task.maCongViec)}" title="${titleHint}">
+    <div class="task-card ${getStatusClass(task.trangThai)} ${overdue ? 'is-overdue' : ''} ${isHl ? 'is-search-highlight' : ''}" draggable="true" data-task-id="${escapeHtml(task.maCongViec)}" title="${titleHint}">
       <span class="task-status-icon">${getStatusIconSvg(task.trangThai)}</span>
       <div class="task-card-content">
         ${groupLabelHtml}
@@ -220,6 +217,109 @@ function renderMonthView() {
 }
 
 /* ==========================================================================
+   THANH TÌM KIẾM CÔNG VIỆC TRONG NĂM + NHẢY TỚI TUẦN & HÀO QUANG XANH LÁ
+   ========================================================================== */
+
+function setupTaskPageSearch() {
+  const input = document.getElementById('taskPageSearchInput');
+  const clearBtn = document.getElementById('btnClearTaskPageSearch');
+  const dd = document.getElementById('taskPageSearchSuggestions');
+  if (!input || !clearBtn || !dd) return;
+
+  const renderSuggestions = () => {
+    const q = input.value.trim().toLowerCase();
+    clearBtn.classList.toggle('hidden', !q);
+    if (!q) {
+      dd.classList.add('hidden');
+      if (state.highlightedTaskId) {
+        state.highlightedTaskId = '';
+        renderCalendarPage();
+      }
+      return;
+    }
+
+    const activeYear = state.anchorDate.getFullYear();
+    const gMap = {};
+    state.groups.forEach((g) => { gMap[g.maNhomCongViec] = g.tenNhomCongViec; });
+
+    const matches = state.tasks.filter((t) => {
+      const p = parseTaskDMY(t.ngayThucHien);
+      if (!p || p.y !== activeYear) return false;
+      const gName = (gMap[t.nhomCongViec] || '').toLowerCase();
+      return (
+        t.tenCongViec.toLowerCase().includes(q) ||
+        gName.includes(q) ||
+        t.ngayThucHien.toLowerCase().includes(q) ||
+        t.trangThai.toLowerCase().includes(q)
+      );
+    });
+
+    if (!matches.length) {
+      dd.innerHTML = `<div class="suggestion-item" style="color:#94a3b8;cursor:default;">Không tìm thấy công việc phù hợp trong năm ${activeYear}</div>`;
+    } else {
+      dd.innerHTML = matches.slice(0, 30).map((t) => {
+        const gName = gMap[t.nhomCongViec] || '';
+        const pillCls = t.trangThai === 'Đã hoàn thành' ? 'pill-done' : t.trangThai === 'Đang thực hiện' ? 'pill-doing' : 'pill-todo';
+        return `
+          <div class="suggestion-item suggestion-item-stacked" data-search-task="${escapeHtml(t.maCongViec)}">
+            <div class="sug-main-title">${escapeHtml(t.tenCongViec)}</div>
+            <div class="sug-sub-row">
+              ${gName ? `<span>${escapeHtml(gName)}</span> • ` : ''}
+              <span>${escapeHtml(t.ngayThucHien)}</span>
+              <span class="stat-pill ${pillCls}">${escapeHtml(t.trangThai)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      dd.querySelectorAll('[data-search-task]').forEach((item) => {
+        item.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          const taskId = item.dataset.searchTask;
+          const t = state.tasks.find((x) => x.maCongViec === taskId);
+          if (!t) return;
+
+          state.highlightedTaskId = taskId;
+          input.value = t.tenCongViec;
+          clearBtn.classList.remove('hidden');
+          dd.classList.add('hidden');
+
+          const parsed = parseTaskDMY(t.ngayThucHien);
+          if (parsed) {
+            state.anchorDate = new Date(parsed.y, parsed.m - 1, parsed.d);
+          }
+          state.calendarMode = 'week';
+          document.getElementById('btnViewWeek')?.classList.add('active');
+          document.getElementById('btnViewMonth')?.classList.remove('active');
+          renderCalendarPage();
+
+          setTimeout(() => {
+            const el = document.querySelector(`[data-task-id="${CSS.escape(taskId)}"]`);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+          }, 80);
+        });
+      });
+    }
+    dd.classList.remove('hidden');
+  };
+
+  input.addEventListener('input', renderSuggestions);
+  input.addEventListener('focus', () => { if (input.value.trim()) renderSuggestions(); });
+  clearBtn.addEventListener('click', () => {
+    input.value = '';
+    clearBtn.classList.add('hidden');
+    dd.classList.add('hidden');
+    state.highlightedTaskId = '';
+    renderCalendarPage();
+  });
+  document.addEventListener('click', (e) => {
+    if (!document.getElementById('taskPageSearchContainer')?.contains(e.target)) {
+      dd.classList.add('hidden');
+    }
+  });
+}
+
+/* ==========================================================================
    KÉO THẢ CÔNG VIỆC SANG NGÀY KHÁC / NHÓM KHÁC (DRAG & DROP)
    ========================================================================== */
 
@@ -235,9 +335,7 @@ function bindCalendarDropZones(container) {
     });
 
     zone.addEventListener('dragleave', (e) => {
-      if (!zone.contains(e.relatedTarget)) {
-        zone.classList.remove('drag-over');
-      }
+      if (!zone.contains(e.relatedTarget)) zone.classList.remove('drag-over');
     });
 
     zone.addEventListener('drop', (e) => {
@@ -397,7 +495,7 @@ function bindCalendarTaskEvents(c) {
 }
 
 /* ==========================================================================
-   POPUP CÔNG VIỆC
+   POPUP CÔNG VIỆC (CHỌN / GỠ MỤC TIÊU NĂM LƯU NGAY)
    ========================================================================== */
 
 function openTaskModal(task = null, defG = '', defDate = '') {
@@ -446,7 +544,23 @@ function renderTaskSelectedGoalChips() {
   const wrap = document.getElementById('taskSelectedGoalsChips');
   const list = state.taskSelectedGoalIds.map((id) => state.goals.find((g) => g.maMucTieu === id)).filter(Boolean);
   wrap.innerHTML = list.map((g) => `<span class="linked-goal-chip"><span>T${g.thangThucHien}: ${escapeHtml(g.tenMucTieu)}</span><button type="button" data-remove-task-goal="${escapeHtml(g.maMucTieu)}">&times;</button></span>`).join('');
-  wrap.querySelectorAll('[data-remove-task-goal]').forEach((b) => b.addEventListener('click', () => { state.taskSelectedGoalIds = state.taskSelectedGoalIds.filter((id) => id !== b.dataset.removeTaskGoal); renderTaskSelectedGoalChips(); }));
+
+  wrap.querySelectorAll('[data-remove-task-goal]').forEach((b) => b.addEventListener('click', async () => {
+    const goalId = b.dataset.removeTaskGoal;
+    state.taskSelectedGoalIds = state.taskSelectedGoalIds.filter((id) => id !== goalId);
+
+    if (state.editingTask) {
+      const maCV = state.editingTask.maCongViec;
+      state.goalTasks = state.goalTasks.filter((l) => !(l.maMucTieu === goalId && l.maCongViec === maCV));
+      renderTaskSelectedGoalChips();
+      renderCurrentPage();
+      setSyncStatus(1);
+      await callApi('unlinkGoalTask', { maMucTieu: goalId, maCongViec: maCV }, false);
+      setSyncStatus(-1);
+    } else {
+      renderTaskSelectedGoalChips();
+    }
+  }));
 }
 
 function setupTaskGoalAutocomplete() {
@@ -470,12 +584,26 @@ function setupTaskGoalAutocomplete() {
           `;
         }).join('');
 
-    dd.querySelectorAll('[data-pick-goal]').forEach((it) => it.addEventListener('mousedown', (e) => {
+    dd.querySelectorAll('[data-pick-goal]').forEach((it) => it.addEventListener('mousedown', async (e) => {
       e.preventDefault();
-      state.taskSelectedGoalIds.push(it.dataset.pickGoal);
-      renderTaskSelectedGoalChips();
+      const goalId = it.dataset.pickGoal;
+      if (!state.taskSelectedGoalIds.includes(goalId)) state.taskSelectedGoalIds.push(goalId);
       input.value = '';
       dd.classList.add('hidden');
+
+      if (state.editingTask) {
+        const maCV = state.editingTask.maCongViec;
+        if (!state.goalTasks.some((l) => l.maMucTieu === goalId && l.maCongViec === maCV)) {
+          state.goalTasks.push({ maMucTieu: goalId, maCongViec: maCV });
+        }
+        renderTaskSelectedGoalChips();
+        renderCurrentPage();
+        setSyncStatus(1);
+        await callApi('linkGoalTask', { maMucTieu: goalId, maCongViec: maCV }, false);
+        setSyncStatus(-1);
+      } else {
+        renderTaskSelectedGoalChips();
+      }
     }));
     dd.classList.remove('hidden');
   };
@@ -556,11 +684,24 @@ function bindCalendarEvents() {
 
   document.getElementById('btnViewWeek').addEventListener('click', () => { state.calendarMode = 'week'; document.getElementById('btnViewWeek').classList.add('active'); document.getElementById('btnViewMonth').classList.remove('active'); renderCalendarPage(); });
   document.getElementById('btnViewMonth').addEventListener('click', () => { state.calendarMode = 'month'; document.getElementById('btnViewMonth').classList.add('active'); document.getElementById('btnViewWeek').classList.remove('active'); renderCalendarPage(); });
-  document.getElementById('btnPrevPeriod').addEventListener('click', () => { const d = new Date(state.anchorDate); state.calendarMode === 'week' ? d.setDate(d.getDate() - 7) : d.setMonth(d.getMonth() - 1); state.anchorDate = d; renderCalendarPage(); });
-  document.getElementById('btnNextPeriod').addEventListener('click', () => { const d = new Date(state.anchorDate); state.calendarMode === 'week' ? d.setDate(d.getDate() + 7) : d.setMonth(d.getMonth() + 1); state.anchorDate = d; renderCalendarPage(); });
-  document.getElementById('btnToday').addEventListener('click', () => { state.anchorDate = getVietnamNow(); renderCalendarPage(); });
-  document.getElementById('btnRefreshData').addEventListener('click', async () => { const res = await callApi('getInitData', {}); if (res.success) { state.groups = res.groups || []; state.tasks = res.tasks || []; state.goals = res.goals || []; state.goalTasks = res.goalTasks || []; populateGroupFilterSelects(); renderCurrentPage(); } });
-  setupGroupAutocomplete(); setupTaskGoalAutocomplete();
+  document.getElementById('btnPrevPeriod').addEventListener('click', () => { const d = new Date(state.anchorDate); state.calendarMode === 'week' ? d.setDate(d.getDate() - 7) : d.setMonth(d.getMonth() - 1); state.anchorDate = d; renderCurrentPage(); });
+  document.getElementById('btnNextPeriod').addEventListener('click', () => { const d = new Date(state.anchorDate); state.calendarMode === 'week' ? d.setDate(d.getDate() + 7) : d.setMonth(d.getMonth() + 1); state.anchorDate = d; renderCurrentPage(); });
+  document.getElementById('btnToday').addEventListener('click', () => { state.anchorDate = getVietnamNow(); renderCurrentPage(); });
+  document.getElementById('btnRefreshData').addEventListener('click', async () => {
+    const res = await callApi('getInitData', { year: state.anchorDate.getFullYear() }, true, 'Đang đồng bộ dữ liệu...');
+    if (res.success) {
+      state.groups = res.groups || [];
+      state.tasks = res.tasks || [];
+      state.goals = res.goals || [];
+      state.goalTasks = res.goalTasks || [];
+      state.loadedYears = new Set([res.year || state.anchorDate.getFullYear()]);
+      populateGroupFilterSelects();
+      renderCurrentPage();
+    }
+  });
+  setupTaskPageSearch();
+  setupGroupAutocomplete();
+  setupTaskGoalAutocomplete();
   document.getElementById('taskDate').addEventListener('change', () => { const yr = getYearFromIsoDate(document.getElementById('taskDate').value); document.getElementById('taskGoalYearHint').textContent = yr; state.taskSelectedGoalIds = state.taskSelectedGoalIds.filter((id) => Number(state.goals.find((g) => g.maMucTieu === id)?.namThucHien) === yr); renderTaskSelectedGoalChips(); });
   document.getElementById('btnCloseTaskModal').addEventListener('click', closeTaskModal);
   document.getElementById('btnCancelTask').addEventListener('click', closeTaskModal);
