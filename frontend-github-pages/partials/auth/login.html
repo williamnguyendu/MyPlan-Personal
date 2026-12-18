@@ -1,0 +1,70 @@
+<!-- MÀN HÌNH ĐĂNG NHẬP -->
+  <section id="loginView" class="login-wrapper">
+    <div class="login-container">
+      <div class="login-info-box">
+        <div class="login-info-top">
+          <div class="login-brand-pill">
+            <span class="login-brand-dot"></span>
+            <span>MY PLAN WORKSPACE</span>
+          </div>
+          <h1>Lập kế hoạch gọn gàng,<br />chạm đích <span class="text-gradient">mỗi ngày.</span></h1>
+        </div>
+
+        <div class="login-preview-card year-countdown-card">
+          <div class="preview-header">
+            <span class="preview-title">Tiến độ năm <span id="loginYearTitle">2026</span></span>
+            <span class="preview-tag" id="loginYearPctBadge">0%</span>
+          </div>
+
+          <div class="year-countdown-main">
+            <div class="countdown-big">
+              <span id="loginDaysRemaining" class="countdown-number">--</span>
+              <span class="countdown-unit">ngày còn lại</span>
+            </div>
+            <div id="loginTodayDateText" class="countdown-subdate">--/--/----</div>
+          </div>
+
+          <div class="preview-mini-bars">
+            <div class="preview-bar-item">
+              <div class="preview-bar-track year-progress-track">
+                <span id="loginYearProgressBar" class="pb-year-elapsed" style="width: 0%"></span>
+              </div>
+              <div class="preview-bar-meta year-progress-meta">
+                <span>Đã qua <strong id="loginDaysElapsed">--</strong> ngày</span>
+                <span>Tổng <strong id="loginTotalDaysInYear">--</strong> ngày</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="login-form-box">
+        <div class="form-header">
+          <div class="login-mini-logo">MP</div>
+          <h2>Đăng nhập tài khoản</h2>
+          <p>Nhập thông tin để mở bảng kế hoạch My Plan của bạn</p>
+        </div>
+
+        <form id="loginForm" autocomplete="on" class="login-form">
+          <div class="form-group">
+            <label for="loginUsername">Tên đăng nhập</label>
+            <input type="text" id="loginUsername" placeholder="Ví dụ: admin" required />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Mật khẩu</label>
+            <input type="password" id="loginPassword" placeholder="Nhập mật khẩu" required />
+          </div>
+          <div class="form-remember">
+            <label class="checkbox-label">
+              <input type="checkbox" id="rememberMe" />
+              <span>Ghi nhớ mật khẩu (7 ngày)</span>
+            </label>
+          </div>
+          <div id="loginError" class="error-banner hidden"></div>
+          <button type="submit" id="btnLoginSubmit" class="btn-primary btn-full">
+            Đăng nhập
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>

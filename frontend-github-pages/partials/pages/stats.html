@@ -1,0 +1,124 @@
+<!-- TRANG 2: THỐNG KÊ -->
+        <section id="pageStats" class="page-section hidden">
+          <div class="section-header">
+            <div>
+              <h2>Thống kê mật độ công việc</h2>
+              <p>Phân tích khối lượng công việc theo ngày, xu hướng 12 tháng, tiến độ mục tiêu năm và tỷ trọng Loại công việc</p>
+            </div>
+            <div class="year-selector">
+              <button id="btnPrevYear" class="btn-nav">&larr;</button>
+              <span id="heatmapYearLabel" class="year-badge">2026</span>
+              <button id="btnNextYear" class="btn-nav">&rarr;</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3>Mật độ công việc theo Ngày &amp; Tháng</h3>
+                <p>Ô màu vàng nhạt đánh dấu ngày hiện tại</p>
+              </div>
+              <div class="panel-head-controls">
+                <div class="filter-inline">
+                  <label for="heatmapGroupFilter">Nhóm công việc:</label>
+                  <select id="heatmapGroupFilter" class="clean-select">
+                    <option value="ALL">Tất cả</option>
+                  </select>
+                </div>
+                <div class="heatmap-legend">
+                  <span>Ít</span>
+                  <i class="hm-box hm-0"></i>
+                  <i class="hm-box hm-1"></i>
+                  <i class="hm-box hm-2"></i>
+                  <i class="hm-box hm-3"></i>
+                  <i class="hm-box hm-4"></i>
+                  <span>Nhiều</span>
+                </div>
+              </div>
+            </div>
+            <div class="heatmap-scroll">
+              <table id="heatmapTable" class="heatmap-table"></table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3>Biểu đồ đường xu hướng công việc theo tháng (<span id="lineChartYearText"></span>)</h3>
+                <p id="lineChartSummaryText">Tổng số công việc từng tháng trong năm</p>
+              </div>
+              <div class="panel-head-controls">
+                <div class="filter-inline">
+                  <label for="lineChartGroupFilter">Nhóm công việc:</label>
+                  <select id="lineChartGroupFilter" class="clean-select">
+                    <option value="ALL">Tất cả</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div id="monthlyLineChartContainer" class="line-chart-wrap"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3>Thống kê theo Nhóm công việc (<span id="groupHeatmapYearText"></span>)</h3>
+                <p>Phân bổ số lượng công việc từng nhóm qua 12 tháng kèm tỷ trọng %</p>
+              </div>
+            </div>
+            <div class="heatmap-scroll">
+              <table id="groupMonthHeatmapTable" class="heatmap-table group-heatmap-table"></table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3>Thống kê tiến độ Mục tiêu năm (<span id="goalStatsYearText"></span>)</h3>
+                <p>Số lượng công việc thuộc từng mục tiêu theo tháng và thanh tiến độ tỷ lệ trạng thái thực hiện</p>
+              </div>
+              <div class="status-legend">
+                <span class="legend-item"><i class="dot dot-done"></i> Đã hoàn thành</span>
+                <span class="legend-item"><i class="dot dot-doing"></i> Đang thực hiện</span>
+                <span class="legend-item"><i class="dot dot-todo"></i> Chưa thực hiện</span>
+              </div>
+            </div>
+            <div class="heatmap-scroll">
+              <table id="goalStatsTable" class="heatmap-table goal-stats-table"></table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h3>Biểu đồ tỷ trọng công việc</h3>
+                <p id="piePeriodSubtitle">Phân bổ trong kỳ đang chọn</p>
+              </div>
+              <div class="pie-filters">
+                <select id="pieScopeSelect" class="clean-select" title="Phạm vi thống kê">
+                  <option value="month" selected>Theo Tháng</option>
+                  <option value="year">Cả Năm</option>
+                </select>
+                <select id="pieMonthSelect" class="clean-select" title="Chọn tháng"></select>
+              </div>
+            </div>
+
+            <div class="charts-two-col">
+              <div class="chart-subcard">
+                <h4>Tỷ lệ % theo Nhóm công việc</h4>
+                <div class="pie-body">
+                  <div id="pieChartContainer" class="pie-svg-wrap"></div>
+                  <div id="pieLegendContainer" class="pie-legend-list"></div>
+                </div>
+              </div>
+
+              <div class="chart-subcard">
+                <h4>Tỷ lệ % theo Loại công việc</h4>
+                <div class="pie-body">
+                  <div id="typePieChartContainer" class="pie-svg-wrap"></div>
+                  <div id="typePieLegendContainer" class="pie-legend-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>

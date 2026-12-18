@@ -107,6 +107,9 @@
   }
 
   function initMobileEnhancements() {
+    if (window.__MYPLAN_MOBILE_INITIALIZED__) return;
+    window.__MYPLAN_MOBILE_INITIALIZED__ = true;
+
     setupStatsMobileSlider();
     observeTableRenders();
 
@@ -128,5 +131,10 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', initMobileEnhancements);
+  // Chờ partials HTML nạp xong từ loader.js mới khởi tạo giao diện mobile
+  if (window.__PARTIALS_READY__) {
+    initMobileEnhancements();
+  } else {
+    window.addEventListener('app-partials-ready', initMobileEnhancements);
+  }
 })();

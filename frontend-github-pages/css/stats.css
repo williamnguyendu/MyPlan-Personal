@@ -127,3 +127,64 @@
 @media (max-width: 960px) {
   .charts-two-col { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   KÉO THẢ SẮP XẾP VỊ TRÍ NHÓM CÔNG VIỆC
+   ========================================================================== */
+.group-drag-row {
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.group-drag-row.is-dragging {
+  opacity: 0.45;
+  background-color: var(--primary-soft) !important;
+}
+
+.group-drag-row.drag-over-top td {
+  border-top: 2.5px solid var(--primary) !important;
+}
+
+.group-drag-row.drag-over-bottom td {
+  border-bottom: 2.5px solid var(--primary) !important;
+}
+
+.drag-handle-cell {
+  text-align: center !important;
+  width: 68px;
+}
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  cursor: grab;
+  transition: background 0.15s, color 0.15s;
+}
+
+.drag-handle:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.group-order-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--primary);
+}

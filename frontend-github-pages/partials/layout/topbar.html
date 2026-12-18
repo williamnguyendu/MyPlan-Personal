@@ -1,0 +1,37 @@
+<!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btnToggleSidebar" class="icon-btn" title="Mở / Thu gọn menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="16" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+        <div id="brandHome" class="topbar-brand" title="Quay về Lịch công việc">
+          <span class="brand-logo">MP</span>
+          <div class="brand-meta">
+            <span class="brand-title">My Plan</span>
+            <span class="brand-sub">Smart Planner</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="live-clock">
+          <span class="pulse-dot"></span>
+          <span id="currentClock">--/--/---- --:--</span>
+          <span class="tz-tag">GMT+7</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="syncIndicator" class="sync-badge hidden">Đang lưu đồng bộ...</span>
+        <div class="user-chip">
+          <span class="user-avatar" id="userAvatarChar">U</span>
+          <span id="currentUserBadge" class="user-badge"></span>
+        </div>
+        <button id="btnOpenChangePassword" class="btn-outline" title="Đổi mật khẩu tài khoản">Đổi mật khẩu</button>
+        <button id="btnLogout" class="btn-logout">Đăng xuất</button>
+      </div>
+    </header>

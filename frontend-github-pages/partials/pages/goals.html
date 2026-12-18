@@ -1,0 +1,48 @@
+<!-- TRANG 0: MỤC TIÊU NĂM -->
+        <section id="pageGoals" class="page-section hidden">
+          <div class="calendar-toolbar">
+            <div class="toolbar-nav">
+              <div class="nav-btn-group">
+                <button id="btnPrevGoalYear" class="btn-nav" title="Năm trước">&larr;</button>
+                <button id="btnCurrentGoalYear" class="btn-nav">Năm nay</button>
+                <button id="btnNextGoalYear" class="btn-nav" title="Năm sau">&rarr;</button>
+              </div>
+              <h2 id="goalYearTitle" class="period-title">Mục tiêu năm 2026</h2>
+            </div>
+
+            <div class="toolbar-actions">
+              <div class="status-legend">
+                <span class="legend-item"><i class="dot dot-todo"></i> Chưa thực hiện</span>
+                <span class="legend-item"><i class="dot dot-doing"></i> Đang thực hiện</span>
+                <span class="legend-item"><i class="dot dot-done"></i> Đã hoàn thành</span>
+              </div>
+              <button id="btnQuickNewGoal" class="btn-primary">+ Tạo mục tiêu</button>
+            </div>
+          </div>
+
+          <!-- Thanh tìm kiếm Mục tiêu năm -->
+          <div class="page-search-bar">
+            <div class="searchable-select page-search-wrap" id="goalPageSearchContainer">
+              <svg class="page-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="text"
+                id="goalPageSearchInput"
+                class="page-search-input"
+                placeholder="Tìm kiếm mục tiêu trong năm (Tên mục tiêu, nhóm, trạng thái)..."
+                autocomplete="off"
+              />
+              <button type="button" id="btnClearGoalPageSearch" class="page-search-clear hidden" title="Xoá tìm kiếm">&times;</button>
+              <div id="goalPageSearchSuggestions" class="suggestions-dropdown hidden"></div>
+            </div>
+          </div>
+
+          <div class="calendar-table-wrapper">
+            <table class="week-table goals-matrix-table">
+              <thead id="goalsMatrixHead"></thead>
+              <tbody id="goalsMatrixBody"></tbody>
+            </table>
+          </div>
+        </section>

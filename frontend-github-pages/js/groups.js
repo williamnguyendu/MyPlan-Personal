@@ -35,20 +35,34 @@ function showGroupPageNotice(message) {
   });
 }
 
+let draggedGroupId = null;
+
 function renderGroupsPage() {
   const tbody = document.getElementById('groupsTableBody');
   if (!state.groups.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Chưa có nhóm công việc nào.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">Chưa có nhóm công việc nào.</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = state.groups.map((g) => {
+  tbody.innerHTML = state.groups.map((g, idx) => {
     const isOn = Boolean(g.trangThaiSuDung);
     return `
-      <tr>
+      <tr class="group-drag-row" draggable="true" data-group-row-id="${escapeHtml(g.maNhomCongViec)}">
+        <td class="drag-handle-cell">
+          <span class="drag-handle" title="Kéo thả để sắp xếp vị trí">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="9" cy="6" r="1.8"></circle>
+              <circle cx="15" cy="6" r="1.8"></circle>
+              <circle cx="9" cy="12" r="1.8"></circle>
+              <circle cx="15" cy="12" r="1.8"></circle>
+              <circle cx="9" cy="18" r="1.8"></circle>
+              <circle cx="15" cy="18" r="1.8"></circle>
+            </svg>
+          </span>
+        </td>
         <td><strong>${escapeHtml(g.tenNhomCongViec)}</strong></td>
         <td>${getGroupTypeBadgeHtml(g.loaiCongViec)}</td>
-        <td>${g.thuTuHienThi}</td>
+        <td style="text-align:center;"><span class="group-order-badge">${idx + 1}</span></td>
         <td>
           <div class="group-status-toggle-wrap">
             <label class="toggle-switch" title="Bật / Tắt hiển thị nhóm trên lịch">
@@ -68,6 +82,8 @@ function renderGroupsPage() {
     `;
   }).join('');
 
+  bindGroupDragAndDrop(tbody);
+
   // Bật / Tắt trực tiếp ngay trên danh sách
   tbody.querySelectorAll('[data-toggle-group]').forEach((chk) => {
     chk.addEventListener('change', async () => {
@@ -84,7 +100,6 @@ function renderGroupsPage() {
         isEdit: true,
         maNhomCongViec: grp.maNhomCongViec,
         tenNhomCongViec: grp.tenNhomCongViec,
-        thuTuHienThi: grp.thuTuHienThi,
         trangThaiSuDung: newStatus,
         loaiCongViec: grp.loaiCongViec || 'Cá nhân'
       }, false);
@@ -116,13 +131,91 @@ function renderGroupsPage() {
   });
 }
 
+function bindGroupDragAndDrop(tbody) {
+  const clearDropClasses = () => {
+    tbody.querySelectorAll('.drag-over-top, .drag-over-bottom').forEach((el) => {
+      el.classList.remove('drag-over-top', 'drag-over-bottom');
+    });
+  };
+
+  tbody.querySelectorAll('[data-group-row-id]').forEach((row) => {
+    row.addEventListener('dragstart', (e) => {
+      draggedGroupId = row.dataset.groupRowId;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', draggedGroupId);
+      setTimeout(() => row.classList.add('is-dragging'), 0);
+    });
+
+    row.addEventListener('dragend', () => {
+      row.classList.remove('is-dragging');
+      draggedGroupId = null;
+      clearDropClasses();
+    });
+
+    row.addEventListener('dragover', (e) => {
+      if (!draggedGroupId || row.dataset.groupRowId === draggedGroupId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      clearDropClasses();
+
+      const rect = row.getBoundingClientRect();
+      const isAfter = e.clientY > rect.top + rect.height / 2;
+      row.classList.add(isAfter ? 'drag-over-bottom' : 'drag-over-top');
+    });
+
+    row.addEventListener('dragleave', () => {
+      row.classList.remove('drag-over-top', 'drag-over-bottom');
+    });
+
+    row.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      const targetId = row.dataset.groupRowId;
+      const isAfter = row.classList.contains('drag-over-bottom');
+      clearDropClasses();
+
+      if (!draggedGroupId || draggedGroupId === targetId) return;
+
+      const snapGroups = state.groups.map((g) => ({ ...g }));
+      const fromIdx = state.groups.findIndex((g) => g.maNhomCongViec === draggedGroupId);
+      if (fromIdx === -1) return;
+
+      const [moved] = state.groups.splice(fromIdx, 1);
+      let toIdx = state.groups.findIndex((g) => g.maNhomCongViec === targetId);
+      if (isAfter) toIdx += 1;
+      state.groups.splice(toIdx, 0, moved);
+
+      // Cập nhật lại thứ tự hiển thị 1, 2, 3...
+      state.groups.forEach((g, i) => {
+        g.thuTuHienThi = i + 1;
+      });
+      const orderedIds = state.groups.map((g) => g.maNhomCongViec);
+
+      renderGroupsPage();
+      populateGroupFilterSelects();
+
+      setSyncStatus(1);
+      const res = await callApi('reorderGroups', { orderedIds }, false);
+      setSyncStatus(-1);
+
+      if (!res || !res.success) {
+        state.groups = snapGroups;
+        renderGroupsPage();
+        populateGroupFilterSelects();
+        showGroupPageNotice((res && res.message) || 'Không thể lưu thứ tự mới.');
+        return;
+      }
+      if (Array.isArray(res.groups)) state.groups = res.groups;
+      populateGroupFilterSelects();
+    });
+  });
+}
+
 function openGroupModal(group = null) {
   state.editingGroup = group;
   document.getElementById('groupModalError').classList.add('hidden');
   document.getElementById('groupModalTitle').textContent = group ? 'Chỉnh sửa nhóm công việc' : 'Thêm nhóm công việc mới';
   document.getElementById('groupCode').value = group ? group.maNhomCongViec : '';
   document.getElementById('groupName').value = group ? group.tenNhomCongViec : '';
-  document.getElementById('groupOrder').value = group ? group.thuTuHienThi : state.groups.length + 1;
 
   const activeChk = document.getElementById('groupActive');
   activeChk.checked = group ? Boolean(group.trangThaiSuDung) : true;
@@ -146,35 +239,36 @@ function closeGroupModal() {
 
 async function handleSaveGroupSubmit(e) {
   e.preventDefault();
-  const err = document.getElementById('groupModalError');
-  err.classList.add('hidden');
+  const btn = document.getElementById('btnSaveGroup');
+  await withClickGuard('saveGroup', btn, async () => {
+    const err = document.getElementById('groupModalError');
+    err.classList.add('hidden');
 
-  const loaiCongViec = document.querySelector('input[name="groupTypeRadio"]:checked')?.value || '';
-  const res = await callApi('saveGroup', {
-    isEdit: Boolean(state.editingGroup),
-    maNhomCongViec: document.getElementById('groupCode').value.trim(),
-    tenNhomCongViec: document.getElementById('groupName').value.trim(),
-    thuTuHienThi: Number(document.getElementById('groupOrder').value),
-    trangThaiSuDung: document.getElementById('groupActive').checked,
-    loaiCongViec
+    const loaiCongViec = document.querySelector('input[name="groupTypeRadio"]:checked')?.value || '';
+    const res = await callApi('saveGroup', {
+      isEdit: Boolean(state.editingGroup),
+      maNhomCongViec: document.getElementById('groupCode').value.trim(),
+      tenNhomCongViec: document.getElementById('groupName').value.trim(),
+      trangThaiSuDung: document.getElementById('groupActive').checked,
+      loaiCongViec
+    });
+
+    if (!res.success) {
+      err.textContent = res.message || 'Không thể lưu nhóm.';
+      err.classList.remove('hidden');
+      return;
+    }
+
+    state.groups = res.groups || [];
+    populateGroupFilterSelects();
+    closeGroupModal();
+    renderCurrentPage();
   });
-
-  if (!res.success) {
-    err.textContent = res.message || 'Không thể lưu nhóm.';
-    err.classList.remove('hidden');
-    return;
-  }
-
-  state.groups = res.groups || [];
-  populateGroupFilterSelects();
-  closeGroupModal();
-  renderCurrentPage();
 }
 
 async function handleDeleteGroup(group) {
   const usage = checkGroupUsage(group.maNhomCongViec);
 
-  // Nếu nhóm đã có Công việc hoặc Mục tiêu năm -> không cho xoá, thông báo chỉ có thể Tắt hiển thị
   if (usage.isUsed) {
     const details = [];
     if (usage.taskCount > 0) details.push(`${usage.taskCount} công việc`);

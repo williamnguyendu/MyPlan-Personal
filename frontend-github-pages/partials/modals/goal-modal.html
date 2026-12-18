@@ -1,0 +1,116 @@
+<!-- POPUP TẠO / XEM / CHỈNH SỬA MỤC TIÊU NĂM -->
+  <div id="goalModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-goal-wide">
+      <div class="modal-header">
+        <h3 id="goalModalTitle">Tạo mục tiêu năm</h3>
+        <button id="btnCloseGoalModal" class="icon-btn">&times;</button>
+      </div>
+
+      <form id="goalForm" class="modal-body">
+        <input type="hidden" id="goalCode" />
+
+        <div id="goalProgressOverview" class="goal-progress-box">
+          <div class="goal-progress-head">
+            <strong>Tổng quan tiến độ thực hiện (theo số lượng công việc)</strong>
+            <span id="goalProgressSummaryText" class="goal-progress-summary">0 công việc</span>
+          </div>
+          <div id="goalStackedBar" class="stacked-bar-track"></div>
+          <div id="goalStackedLegend" class="stacked-bar-legend"></div>
+        </div>
+
+        <div class="task-split-layout">
+          <div class="task-col-left">
+            <div class="form-row-inline">
+              <div class="form-group flex-1">
+                <label for="goalMonthSelect">Tháng thực hiện <span class="req">*</span></label>
+                <select id="goalMonthSelect" class="clean-select-input" required></select>
+              </div>
+              <div class="form-group flex-1">
+                <label for="goalYearSelect">Năm thực hiện <span class="req">*</span></label>
+                <select id="goalYearSelect" class="clean-select-input" required></select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="goalGroupSearchInput">Nhóm công việc (Không bắt buộc)</label>
+              <div class="searchable-select" id="goalGroupSelectContainer">
+                <input type="text" id="goalGroupSearchInput" placeholder="Để trống hoặc gõ tìm nhóm..." autocomplete="off" />
+                <input type="hidden" id="selectedGoalGroupId" />
+                <div id="goalGroupSuggestions" class="suggestions-dropdown hidden"></div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Trạng thái mục tiêu <span class="req">*</span></label>
+              <div id="goalStatusButtonsGroup" class="status-selector-vertical"></div>
+              <small id="goalStatusRuleHint" class="hint-text"></small>
+            </div>
+          </div>
+
+          <div class="task-col-right">
+            <div class="form-group">
+              <label for="goalTitle">Tên mục tiêu <span class="req">*</span></label>
+              <input type="text" id="goalTitle" class="input-hero-title" placeholder="Nhập tên mục tiêu trọng tâm..." required />
+            </div>
+
+            <div class="form-group">
+              <label for="goalDesc">Mô tả mục tiêu</label>
+              <textarea id="goalDesc" rows="3" placeholder="Mô tả kết quả kỳ vọng, tiêu chí hoàn thành..."></textarea>
+            </div>
+
+            <div class="goal-tasks-section">
+              <div class="goal-tasks-header">
+                <label>Công việc thuộc mục tiêu (<span id="goalTasksYearLabel"></span>)</label>
+                <button type="button" id="btnToggleInlineNewTask" class="btn-mini-action">+ Tạo công việc mới</button>
+              </div>
+
+              <div class="searchable-select" id="goalTaskSearchContainer">
+                <input type="text" id="goalTaskSearchInput" placeholder="Tìm công việc có sẵn trong năm (tên, ngày thực hiện, trạng thái)..." autocomplete="off" />
+                <div id="goalTaskSuggestions" class="suggestions-dropdown hidden"></div>
+              </div>
+
+              <div id="inlineNewTaskBox" class="inline-new-task-box hidden">
+                <div class="inline-box-title">Tạo nhanh công việc mới vào mục tiêu này</div>
+                <div class="form-group">
+                  <input type="text" id="inlineTaskTitle" placeholder="Nhập tên công việc mới..." />
+                </div>
+                <div class="form-row-inline">
+                  <div class="form-group flex-1">
+                    <label>Ngày thực hiện</label>
+                    <input type="date" id="inlineTaskDate" />
+                  </div>
+                  <div class="form-group flex-1">
+                    <label>Nhóm công việc</label>
+                    <select id="inlineTaskGroupSelect" class="clean-select-input"></select>
+                  </div>
+                  <div class="form-group flex-1">
+                    <label>Trạng thái</label>
+                    <select id="inlineTaskStatusSelect" class="clean-select-input">
+                      <option value="Chưa thực hiện" selected>Chưa thực hiện</option>
+                      <option value="Đang thực hiện">Đang thực hiện</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="inline-box-actions">
+                  <button type="button" id="btnCancelInlineTask" class="btn-outline">Đóng</button>
+                  <button type="button" id="btnConfirmInlineTask" class="btn-primary">Thêm vào mục tiêu</button>
+                </div>
+              </div>
+
+              <div id="goalLinkedTasksList" class="goal-linked-tasks-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="goalModalError" class="error-banner hidden"></div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnDeleteGoal" class="btn-danger hidden">Xoá mục tiêu</button>
+          <div class="footer-right">
+            <button type="button" id="btnCancelGoal" class="btn-outline">Huỷ</button>
+            <button type="submit" id="btnSaveGoal" class="btn-primary">Lưu mục tiêu</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>

@@ -2,7 +2,8 @@ async function switchPage(page) {
   state.activePage = page;
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
   ['goals', 'calendar', 'stats', 'groups'].forEach((p) => {
-    document.getElementById('page' + p.charAt(0).toUpperCase() + p.slice(1)).classList.toggle('hidden', page !== p);
+    const el = document.getElementById('page' + p.charAt(0).toUpperCase() + p.slice(1));
+    if (el) el.classList.toggle('hidden', page !== p);
   });
   await renderCurrentPage();
 }
@@ -22,7 +23,11 @@ async function renderCurrentPage() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
+async function initMyPlanApp() {
+  // Tránh khởi tạo trùng 2 lần nếu sự kiện kích hoạt lại
+  if (window.__MYPLAN_APP_INITIALIZED__) return;
+  window.__MYPLAN_APP_INITIALIZED__ = true;
+
   updateLiveClock();
   updateLoginYearProgress();
 
@@ -47,10 +52,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   initPieMonthOptions();
   initGoalMonthAndYearOptions();
 
-  document.getElementById('btnConfirmCancel').addEventListener('click', () => closeConfirmPopup(false));
-  document.getElementById('btnConfirmAccept').addEventListener('click', () => closeConfirmPopup(true));
-  document.getElementById('btnToggleSidebar').addEventListener('click', () => document.getElementById('leftSidebar').classList.toggle('collapsed'));
-  document.getElementById('brandHome').addEventListener('click', () => switchPage('calendar'));
+  document.getElementById('btnConfirmCancel')?.addEventListener('click', () => closeConfirmPopup(false));
+  document.getElementById('btnConfirmAccept')?.addEventListener('click', () => closeConfirmPopup(true));
+  document.getElementById('btnToggleSidebar')?.addEventListener('click', () => document.getElementById('leftSidebar')?.classList.toggle('collapsed'));
+  document.getElementById('brandHome')?.addEventListener('click', () => switchPage('calendar'));
   document.querySelectorAll('.nav-item').forEach((btn) => btn.addEventListener('click', () => switchPage(btn.dataset.page)));
 
   bindAuthEvents();
@@ -71,4 +76,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
   showLoginScreen();
-});
+}
+
+// Chờ partials HTML nạp xong từ loader.js mới khởi tạo app
+if (window.__PARTIALS_READY__) {
+  initMyPlanApp();
+} else {
+  window.addEventListener('app-partials-ready', initMyPlanApp);
+}
