@@ -1,0 +1,100 @@
+<section id="pageHealth" class="hidden">
+  <div class="section-header">
+    <div>
+      <h2>Sức khoẻ &amp; Giấc ngủ</h2>
+      <p>Theo dõi Giờ Thức, Giờ Ngủ và Số giờ ngủ mỗi ngày (bấm vào ô ngày để nhập nhanh)</p>
+    </div>
+  </div>
+
+  <!-- Thanh điều hướng tháng -->
+  <div class="calendar-toolbar">
+    <div class="toolbar-nav">
+      <div class="nav-btn-group">
+        <button id="btnHealthPrevMonth" class="btn-nav" title="Tháng trước">&#9664;</button>
+        <button id="btnHealthToday" class="btn-nav">Tháng này</button>
+        <button id="btnHealthNextMonth" class="btn-nav" title="Tháng sau">&#9654;</button>
+      </div>
+      <span id="healthPeriodLabel" class="period-title">Tháng 01/2026</span>
+    </div>
+
+    <div class="toolbar-actions">
+      <div class="health-legend">
+        <span class="h-legend-item"><i class="h-dot h-dot-green"></i> Đạt chuẩn</span>
+        <span class="h-legend-item"><i class="h-dot h-dot-yellow"></i> Tạm ổn (6–7h ngủ)</span>
+        <span class="h-legend-item"><i class="h-dot h-dot-red"></i> Cần điều chỉnh</span>
+      </div>
+      <button id="btnHealthRefresh" type="button" class="btn-health-refresh" title="Đồng bộ lại dữ liệu sức khoẻ">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+          <path d="M16 16h5v5"></path>
+        </svg>
+        <span>Làm mới</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Box 3 chỉ số trung bình của tháng -->
+  <div class="health-avg-grid">
+    <div class="health-avg-card">
+      <div class="avg-icon avg-icon-wake">☀️</div>
+      <div class="avg-info">
+        <span class="avg-label">Giờ Thức trung bình</span>
+        <span id="avgWakeTime" class="avg-value">--:--</span>
+        <span class="avg-hint">Chuẩn: 05:00 – 08:00</span>
+      </div>
+    </div>
+
+    <div class="health-avg-card">
+      <div class="avg-icon avg-icon-sleep">🌙</div>
+      <div class="avg-info">
+        <span class="avg-label">Giờ Ngủ trung bình</span>
+        <span id="avgSleepTime" class="avg-value">--:--</span>
+        <span class="avg-hint">Chuẩn: 22:00 – 23:00</span>
+      </div>
+    </div>
+
+    <div class="health-avg-card">
+      <div class="avg-icon avg-icon-duration">⏱️</div>
+      <div class="avg-info">
+        <span class="avg-label">Số giờ ngủ trung bình</span>
+        <span id="avgSleepDuration" class="avg-value">--:--</span>
+        <span class="avg-hint">Chuẩn: 07:00 – 08:00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Biểu đồ đường Giờ Thức & Giờ Ngủ trong tháng -->
+  <div class="panel-card health-chart-card">
+    <div class="health-chart-head">
+      <div>
+        <h3>Nhịp sinh học trong tháng ✨</h3>
+        <p>Đường biểu diễn Giờ Thức (☀️) &amp; Giờ Ngủ (🌙) mỗi ngày</p>
+      </div>
+      <div class="health-chart-legend">
+        <span class="hc-leg-pill hc-leg-wake">
+          <i class="hc-leg-dot" style="background:#f59e0b;"></i> Giờ Thức
+        </span>
+        <span class="hc-leg-pill hc-leg-sleep">
+          <i class="hc-leg-dot" style="background:#6366f1;"></i> Giờ Ngủ
+        </span>
+      </div>
+    </div>
+    <div id="healthLineChartWrap" class="health-line-chart-wrap"></div>
+  </div>
+
+  <!-- Lưới Calendar Tháng -->
+  <div class="month-grid-wrapper health-calendar-wrapper">
+    <div class="month-weekdays">
+      <div>Thứ Hai</div>
+      <div>Thứ Ba</div>
+      <div>Thứ Tư</div>
+      <div>Thứ Năm</div>
+      <div>Thứ Sáu</div>
+      <div class="weekend-header">Thứ Bảy</div>
+      <div class="weekend-header">Chủ Nhật</div>
+    </div>
+    <div id="healthMonthGridBody" class="month-grid"></div>
+  </div>
+</section>

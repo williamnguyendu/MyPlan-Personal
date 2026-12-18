@@ -1,0 +1,92 @@
+<div id="healthModal" class="modal-backdrop hidden">
+  <div class="modal-card modal-health">
+    <div class="modal-header health-modal-header">
+      <div>
+        <h3 id="healthModalTitle">Ghi nhận giấc ngủ</h3>
+        <span id="healthModalDateBadge" class="health-date-pill">--/--/----</span>
+      </div>
+      <button type="button" id="btnCloseHealthModal" class="btn-health-close" aria-label="Đóng popup" title="Đóng">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <form id="healthForm" class="modal-body health-modal-body">
+      <input type="hidden" id="healthDateDMY" />
+
+      <div class="sleep-cards-grid">
+        <!-- Card Giờ Thức -->
+        <div class="sleep-picker-card wake-card">
+          <div class="spc-top">
+            <span class="spc-emoji">☀️</span>
+            <div>
+              <div class="spc-title">Giờ Thức</div>
+              <div class="spc-goal">Chuẩn xanh: 05:00 – 08:00</div>
+            </div>
+            <label class="spc-toggle" title="Bật/Tắt ghi nhận Giờ Thức">
+              <input type="checkbox" id="toggleWake" checked />
+              <span></span>
+            </label>
+          </div>
+
+          <div id="wakePickerBody" class="spc-body">
+            <input type="time" id="inputWakeTime" class="spc-big-time" value="06:30" />
+            <input type="range" id="sliderWakeTime" class="spc-slider wake-slider" min="180" max="720" step="5" value="390" />
+            <div class="spc-quick-chips" data-target="wake">
+              <button type="button" data-time="05:30">05:30</button>
+              <button type="button" data-time="06:00">06:00</button>
+              <button type="button" data-time="06:30">06:30</button>
+              <button type="button" data-time="07:00">07:00</button>
+              <button type="button" data-time="07:30">07:30</button>
+              <button type="button" data-time="08:00">08:00</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Giờ Ngủ -->
+        <div class="sleep-picker-card sleep-card">
+          <div class="spc-top">
+            <span class="spc-emoji">🌙</span>
+            <div>
+              <div class="spc-title">Giờ Ngủ</div>
+              <div class="spc-goal">Chuẩn xanh: 22:00 – 23:00</div>
+            </div>
+            <label class="spc-toggle" title="Bật/Tắt ghi nhận Giờ Ngủ">
+              <input type="checkbox" id="toggleSleep" checked />
+              <span></span>
+            </label>
+          </div>
+
+          <div id="sleepPickerBody" class="spc-body">
+            <input type="time" id="inputSleepTime" class="spc-big-time" value="22:30" />
+            <input type="range" id="sliderSleepTime" class="spc-slider sleep-slider" min="1200" max="1560" step="5" value="1350" />
+            <div class="spc-quick-chips" data-target="sleep">
+              <button type="button" data-time="21:30">21:30</button>
+              <button type="button" data-time="22:00">22:00</button>
+              <button type="button" data-time="22:30">22:30</button>
+              <button type="button" data-time="23:00">23:00</button>
+              <button type="button" data-time="23:30">23:30</button>
+              <button type="button" data-time="00:00">00:00</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Khung xem trước Số giờ ngủ tính tự động -->
+      <div class="sleep-preview-banner">
+        <div class="spb-left">
+          <span class="spb-label">Số giờ ngủ dự kiến (Giờ Thức ngày này − Giờ Ngủ hôm trước)</span>
+          <span id="prevNightHint" class="spb-sub">Đang kiểm tra giờ ngủ hôm trước...</span>
+        </div>
+        <div id="previewSleepDuration" class="spb-badge">--:--</div>
+      </div>
+
+      <div class="modal-footer health-modal-footer">
+        <button type="button" id="btnCancelHealth" class="btn-health-cancel">Huỷ</button>
+        <button type="submit" id="btnSaveHealth" class="btn-health-save">Lưu dữ liệu</button>
+      </div>
+    </form>
+  </div>
+</div>

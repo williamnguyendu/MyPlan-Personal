@@ -3,7 +3,7 @@
  * Thay GAS_WEB_APP_URL bằng URL sau khi Deploy Apps Script dưới dạng Web App
  */
 const APP_CONFIG = {
-  GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxy3Nt1Lg6pwug7dsn6KZQzS7uIbcZ3eYR0K0FGDkp9ByCfiuq__Sa9VyUP63D3vrk/exec',
+  GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxhFIVKWBFvQ8eIVgVcy5ZnCE1-0T38fhsyjUFtjfYkttuFlHjQcjcwtktR83eOXXU/exec',
   STORAGE_KEYS: {
     SESSION_TOKEN: 'myplan_session_token',
     REMEMBER_CRED: 'myplan_remember_7d'

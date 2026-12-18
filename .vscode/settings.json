@@ -1,0 +1,10 @@
+{
+  "liveServer.settings.ignoreFiles": [
+    "**/partials/**/*.html"
+  ]
+}
+
+{
+  "liveServer.settings.fullReload": true,
+  "liveServer.settings.NoBrowser": false
+}

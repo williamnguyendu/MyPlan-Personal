@@ -1,7 +1,7 @@
 async function switchPage(page) {
   state.activePage = page;
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
-  ['goals', 'calendar', 'stats', 'groups'].forEach((p) => {
+  ['goals', 'calendar', 'health', 'stats', 'groups'].forEach((p) => {
     const el = document.getElementById('page' + p.charAt(0).toUpperCase() + p.slice(1));
     if (el) el.classList.toggle('hidden', page !== p);
   });
@@ -15,6 +15,8 @@ async function renderCurrentPage() {
   } else if (state.activePage === 'calendar') {
     await ensureYearLoaded(state.anchorDate.getFullYear());
     renderCalendarPage();
+  } else if (state.activePage === 'health') {
+    await renderHealthPage();
   } else if (state.activePage === 'stats') {
     await ensureYearLoaded(state.heatmapYear);
     renderStatsPage();
@@ -61,6 +63,7 @@ async function initMyPlanApp() {
   bindAuthEvents();
   bindGoalEvents();
   bindCalendarEvents();
+  bindHealthEvents();
   bindStatsEvents();
   bindGroupEvents();
 
