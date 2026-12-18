@@ -101,7 +101,6 @@ function renderGoalStatsTable(year) {
   const head = '<th>Nhóm công việc</th><th>Mục tiêu năm</th>' + Array.from({ length: 12 }, (_, i) => `<th>T${i + 1}</th>`).join('') + '<th>Tổng</th><th>Tiến độ thực hiện (% &amp; Số lượng)</th>';
   const body = rows.map(({ gl, mc, prog }) => {
     const g = gInfo[gl.nhomCongViec];
-    // Thứ tự hiển thị mới: Đã hoàn thành -> Đang thực hiện -> Chưa thực hiện
     const bar = prog.total
       ? `<div class="stacked-bar-track">
            <div class="stacked-seg-done" style="width:${prog.donePct.toFixed(1)}%" title="Đã hoàn thành: ${prog.done}"></div>
@@ -140,8 +139,22 @@ function drawDonutSvg(items, total, chartEl, legendEl) {
 }
 
 function bindStatsEvents() {
-  document.getElementById('btnPrevYear').addEventListener('click', () => { state.heatmapYear--; renderStatsPage(); });
-  document.getElementById('btnNextYear').addEventListener('click', () => { state.heatmapYear++; renderStatsPage(); });
+  document.getElementById('btnPrevYear').addEventListener('click', () => {
+    const btn = document.getElementById('btnPrevYear');
+    withClickGuard('statsPrevYear', btn, async () => {
+      state.heatmapYear--;
+      await renderCurrentPage();
+    });
+  });
+
+  document.getElementById('btnNextYear').addEventListener('click', () => {
+    const btn = document.getElementById('btnNextYear');
+    withClickGuard('statsNextYear', btn, async () => {
+      state.heatmapYear++;
+      await renderCurrentPage();
+    });
+  });
+
   document.getElementById('heatmapGroupFilter').addEventListener('change', (e) => { state.heatmapGroupFilter = e.target.value; renderDayMonthHeatmap(state.heatmapYear); });
   document.getElementById('lineChartGroupFilter').addEventListener('change', (e) => { state.lineChartGroupFilter = e.target.value; renderMonthlyLineChart(state.heatmapYear); });
   document.getElementById('pieScopeSelect').addEventListener('change', (e) => { state.pieScope = e.target.value; document.getElementById('pieMonthSelect').classList.toggle('hidden', state.pieScope !== 'month'); renderBothPieCharts(); });

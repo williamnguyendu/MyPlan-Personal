@@ -330,7 +330,7 @@ function setupGoalPageSearch() {
 }
 
 /* ==========================================================================
-   POPUP MỤC TIÊU NĂM (THÊM / XOÁ CÔNG VIỆC LƯU NGAY)
+   POPUP MỤC TIÊU NĂM (CHỌN / TẠO MỚI / XOÁ CÔNG VIỆC ĐỀU LƯU NGAY)
    ========================================================================== */
 
 function openGoalModal(goal = null, defaultGroupId = '', defaultMonth = 1, defaultYear = getVietnamNow().getFullYear()) {
@@ -403,6 +403,7 @@ function renderGoalLinkedTasksAndProgress() {
 
   listEl.innerHTML = tasks.map((t) => `<div class="linked-task-row"><div class="linked-task-info"><span class="linked-task-title">${escapeHtml(t.tenCongViec)}</span><div class="linked-task-meta"><span>Ngày: <strong>${escapeHtml(t.ngayThucHien)}</strong></span><span class="stat-pill ${t.trangThai === 'Đã hoàn thành' ? 'pill-done' : t.trangThai === 'Đang thực hiện' ? 'pill-doing' : 'pill-todo'}">${escapeHtml(t.trangThai)}</span></div></div><button type="button" class="btn-unlink" data-unlink-task="${escapeHtml(t.maCongViec)}">&times;</button></div>`).join('');
 
+  // Gỡ công việc khỏi mục tiêu -> xoá ngay trên sheet MucTieuCongViec
   listEl.querySelectorAll('[data-unlink-task]').forEach((b) => b.addEventListener('click', async () => {
     const taskId = b.dataset.unlinkTask;
     state.goalLinkedTaskIds = state.goalLinkedTaskIds.filter((id) => id !== taskId);
@@ -447,6 +448,7 @@ function setupGoalTaskAutocomplete() {
     });
     dd.innerHTML = !list.length ? `<div class="suggestion-item" style="color:#94a3b8;cursor:default;">Không có công việc phù hợp trong năm ${yr}</div>` : list.slice(0, 25).map((t) => `<div class="suggestion-item suggestion-item-stacked" data-pick-task="${escapeHtml(t.maCongViec)}"><div class="sug-main-title">${escapeHtml(t.tenCongViec)}</div><div class="sug-sub-row"><span>${escapeHtml(t.ngayThucHien)}</span><span class="stat-pill ${t.trangThai === 'Đã hoàn thành' ? 'pill-done' : t.trangThai === 'Đang thực hiện' ? 'pill-doing' : 'pill-todo'}">${escapeHtml(t.trangThai)}</span></div></div>`).join('');
 
+    // Chọn công việc vào mục tiêu -> lưu liên kết NGAY LẬP TỨC vào sheet MucTieuCongViec
     dd.querySelectorAll('[data-pick-task]').forEach((it) => it.addEventListener('mousedown', async (e) => {
       e.preventDefault();
       const taskId = it.dataset.pickTask;
@@ -488,44 +490,54 @@ function toggleInlineNewTaskBox() {
   } else { box.classList.add('hidden'); }
 }
 
+/**
+ * Thêm mới 1 công việc ngay trong Popup Mục tiêu -> Lưu cả Công việc VÀ liên kết MucTieuCongViec ngay lập tức
+ */
 async function handleCreateInlineTaskForGoal() {
-  const err = document.getElementById('goalModalError'); err.classList.add('hidden');
-  const tenCongViec = document.getElementById('inlineTaskTitle').value.trim(), isoDate = document.getElementById('inlineTaskDate').value;
-  if (!tenCongViec || !isoDate) { err.textContent = 'Vui lòng nhập tên và ngày thực hiện công việc mới.'; err.classList.remove('hidden'); return; }
-  const maCongViec = generatePreviewCode('CV'), ngayThucHien = isoToDmy(isoDate);
-  const nhomCongViec = document.getElementById('inlineTaskGroupSelect').value, trangThai = document.getElementById('inlineTaskStatusSelect').value;
-  const maMT = state.editingGoal ? state.editingGoal.maMucTieu : '';
+  const btn = document.getElementById('btnConfirmInlineTask');
+  await withClickGuard('inlineCreateTask', btn, async () => {
+    const err = document.getElementById('goalModalError'); err.classList.add('hidden');
+    const tenCongViec = document.getElementById('inlineTaskTitle').value.trim(), isoDate = document.getElementById('inlineTaskDate').value;
+    if (!tenCongViec || !isoDate) { err.textContent = 'Vui lòng nhập tên và ngày thực hiện công việc mới.'; err.classList.remove('hidden'); return; }
 
-  state.tasks.push({ maCongViec, tenCongViec, moTa: '', nhomCongViec, ngayThucHien, trangThai });
-  state.goalLinkedTaskIds.push(maCongViec);
-  if (maMT) state.goalTasks.push({ maMucTieu: maMT, maCongViec });
+    const maCongViec = generatePreviewCode('CV'), ngayThucHien = isoToDmy(isoDate);
+    const nhomCongViec = document.getElementById('inlineTaskGroupSelect').value, trangThai = document.getElementById('inlineTaskStatusSelect').value;
+    const maMT = state.editingGoal ? state.editingGoal.maMucTieu : '';
 
-  document.getElementById('inlineNewTaskBox').classList.add('hidden');
-  renderGoalLinkedTasksAndProgress();
-  if (maMT) renderCurrentPage();
-
-  setSyncStatus(1);
-  const res = await callApi('saveTask', {
-    isEdit: false,
-    maCongViec,
-    tenCongViec,
-    moTa: '',
-    nhomCongViec,
-    ngayThucHien,
-    trangThai,
-    goalIds: maMT ? [maMT] : []
-  }, false);
-  setSyncStatus(-1);
-
-  if (res && res.success && res.task) {
-    const idx = state.tasks.findIndex((t) => t.maCongViec === maCongViec);
-    if (idx !== -1) state.tasks[idx] = res.task;
-    if (res.task.maCongViec !== maCongViec) {
-      state.goalLinkedTaskIds = state.goalLinkedTaskIds.map((id) => id === maCongViec ? res.task.maCongViec : id);
-      if (Array.isArray(res.goalTasks)) state.goalTasks = res.goalTasks;
-      renderGoalLinkedTasksAndProgress();
+    state.tasks.push({ maCongViec, tenCongViec, moTa: '', nhomCongViec, ngayThucHien, trangThai });
+    state.goalLinkedTaskIds.push(maCongViec);
+    if (maMT && !state.goalTasks.some((l) => l.maMucTieu === maMT && l.maCongViec === maCongViec)) {
+      state.goalTasks.push({ maMucTieu: maMT, maCongViec });
     }
-  }
+
+    document.getElementById('inlineNewTaskBox').classList.add('hidden');
+    renderGoalLinkedTasksAndProgress();
+    if (maMT) renderCurrentPage();
+
+    setSyncStatus(1);
+    const res = await callApi('saveTask', {
+      isEdit: false,
+      maCongViec,
+      tenCongViec,
+      moTa: '',
+      nhomCongViec,
+      ngayThucHien,
+      trangThai,
+      goalIds: maMT ? [maMT] : []
+    }, false);
+    setSyncStatus(-1);
+
+    if (res && res.success && res.task) {
+      const idx = state.tasks.findIndex((t) => t.maCongViec === maCongViec);
+      if (idx !== -1) state.tasks[idx] = res.task;
+      if (Array.isArray(res.goalTasks)) state.goalTasks = res.goalTasks;
+      if (res.task.maCongViec !== maCongViec) {
+        state.goalLinkedTaskIds = state.goalLinkedTaskIds.map((id) => id === maCongViec ? res.task.maCongViec : id);
+      }
+      renderGoalLinkedTasksAndProgress();
+      if (maMT) renderCurrentPage();
+    }
+  });
 }
 
 async function handleSaveGoalSubmit(e) {
