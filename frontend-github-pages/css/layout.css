@@ -49,7 +49,9 @@
 
 .sidebar {
   width: 230px; background: var(--surface); border-right: 1px solid var(--border);
-  padding: 16px 12px; transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1); flex-shrink: 0;
+  padding: 16px 12px;
+  transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
 }
 .sidebar.collapsed { width: 68px; }
 .sidebar.collapsed .nav-text { display: none; }
@@ -64,7 +66,7 @@
 .nav-item:hover { background: var(--surface-subtle); color: var(--primary); }
 .nav-item.active { background: linear-gradient(135deg, var(--primary), #3b82f6); color: #fff; box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.45); }
 
-.main-content { flex: 1; padding: 24px; overflow-x: hidden; }
+.main-content { flex: 1; min-width: 0; padding: 24px; overflow-x: hidden; }
 .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
 .section-header h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; }
 .section-header p { color: var(--text-muted); font-size: 13.5px; }
@@ -75,12 +77,18 @@
 .panel-head p { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
 .panel-head-controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 
-/* Đảm bảo Left menu luôn hiển thị trên PC (> 768px) */
+/* Cố định Left menu chạy theo khi cuộn trang trên PC (> 768px) */
 @media (min-width: 769px) {
   .sidebar {
     display: flex !important;
     flex-direction: column;
-    position: relative !important;
+    position: sticky !important;
+    top: 64px;
+    align-self: flex-start;
+    height: calc(100vh - 64px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
     width: 230px;
     min-width: 230px;
     opacity: 1 !important;
