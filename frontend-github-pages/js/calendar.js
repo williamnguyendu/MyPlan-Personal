@@ -86,6 +86,165 @@ function buildGroupWeekProgressHtml(groupId, weekDateStrSet) {
   `;
 }
 
+/* ==========================================================================
+   DÒNG SỰ KIỆN TRÊN LỊCH TUẦN & Ô SỰ KIỆN TRÊN LỊCH THÁNG (LAZY LOAD SONG SONG)
+   ========================================================================== */
+
+function buildWeekEventCellInnerHtml(dStr) {
+  if (!state.eventsLoaded) {
+    return `<div class="event-shimmer-pill">Đang tải sự kiện...</div>`;
+  }
+  const boxes = typeof buildCalendarEventBoxesHtml === 'function' ? buildCalendarEventBoxesHtml(dStr) : '';
+  return `${boxes}<button type="button" class="event-week-add-btn" data-add-event-date="${dStr}">+ Sự kiện</button>`;
+}
+
+function buildEventWeekRowHtml(weekDates, todayStr) {
+  if (typeof getEventsForDate !== 'function') return '';
+
+  let totalWeekEvents = 0;
+  const cellsHtml = weekDates.map((d) => {
+    const dStr = formatDateDMY(d);
+    const dow = d.getDay();
+    const isW = dow === 0 || dow === 6;
+    const isT = dStr === todayStr;
+    const list = state.eventsLoaded ? getEventsForDate(dStr) : [];
+    totalWeekEvents += list.length;
+
+    return `
+      <td class="calendar-cell event-week-cell ${isW ? 'weekend-cell' : ''} ${isT ? 'today-col' : ''} ${state.eventsLoaded && !list.length ? 'is-empty-ev' : ''}"
+          data-week-event-date="${dStr}">
+        ${buildWeekEventCellInnerHtml(dStr)}
+      </td>
+    `;
+  }).join('');
+
+  const subText = !state.eventsLoaded
+    ? 'Đang tải song song...'
+    : `${totalWeekEvents} sự kiện tuần này`;
+
+  return `
+    <tr class="event-week-row">
+      <td class="group-name-cell event-week-group-cell">
+        <div class="ewg-title">🎉 Sự kiện</div>
+        <span class="group-type-mini ewg-badge">Ngày đặc biệt</span>
+        <div id="weekEventCountSub" class="ewg-sub">${subText}</div>
+      </td>
+      ${cellsHtml}
+    </tr>
+  `;
+}
+
+function bindCalendarEventBoxes(container) {
+  if (!container) return;
+  container.querySelectorAll('[data-cal-event-id]').forEach((box) => {
+    box.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTaskContextMenu();
+      const ev = (state.events || []).find((x) => x.maSuKien === box.dataset.calEventId);
+      if (ev && typeof openEventModal === 'function') openEventModal(ev);
+    });
+  });
+  container.querySelectorAll('[data-add-event-date]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTaskContextMenu();
+      if (typeof openEventModal === 'function') openEventModal(null, btn.dataset.addEventDate);
+    });
+  });
+}
+
+/**
+ * Cập nhật riêng các ô Sự kiện sau khi Lazy Load tải xong (không render lại toàn bộ lịch)
+ */
+function updateCalendarEventSlots() {
+  if (state.calendarMode === 'week') {
+    const tbody = document.getElementById('weekTableBody');
+    if (!tbody) return;
+    let totalWeekEvents = 0;
+    tbody.querySelectorAll('[data-week-event-date]').forEach((cell) => {
+      const dStr = cell.dataset.weekEventDate;
+      const list = typeof getEventsForDate === 'function' ? getEventsForDate(dStr) : [];
+      totalWeekEvents += list.length;
+      cell.classList.toggle('is-empty-ev', state.eventsLoaded && !list.length);
+      cell.innerHTML = buildWeekEventCellInnerHtml(dStr);
+      bindCalendarEventBoxes(cell);
+    });
+    const subEl = document.getElementById('weekEventCountSub');
+    if (subEl) subEl.textContent = `${totalWeekEvents} sự kiện tuần này`;
+  } else {
+    const body = document.getElementById('monthGridBody');
+    if (!body) return;
+    body.querySelectorAll('[data-month-event-date]').forEach((slot) => {
+      const dStr = slot.dataset.monthEventDate;
+      slot.innerHTML = state.eventsLoaded
+        ? (typeof buildCalendarEventBoxesHtml === 'function' ? buildCalendarEventBoxesHtml(dStr) : '')
+        : `<div class="event-shimmer-pill" style="height:20px;font-size:9.5px;">Đang tải...</div>`;
+      bindCalendarEventBoxes(slot);
+    });
+  }
+}
+
+/**
+ * Dòng Sức khoẻ nằm ngay dưới dòng Sự kiện trong bảng Lịch tuần
+ */
+function buildHealthWeekRowHtml(weekDates, todayStr) {
+  if (typeof getDaySleepEntry !== 'function') return '';
+
+  let loggedDays = 0;
+  const durMins = [];
+  const dayCellsHtml = weekDates.map((d) => {
+    const dStr = formatDateDMY(d);
+    const dow = d.getDay();
+    const isW = dow === 0 || dow === 6;
+    const isT = dStr === todayStr;
+    const entry = getDaySleepEntry(dStr);
+    const hasAny = entry.gioThuc || entry.gioNgu || entry.soGioNgu;
+
+    if (hasAny) loggedDays++;
+    if (entry.soGioNgu && typeof timeStrToMins === 'function') {
+      const dm = timeStrToMins(entry.soGioNgu);
+      if (dm !== null) durMins.push(dm);
+    }
+
+    return `
+      <td class="calendar-cell health-week-cell ${isW ? 'weekend-cell' : ''} ${isT ? 'today-col' : ''}"
+          data-week-health-date="${dStr}" title="Bấm để thêm/sửa Giờ Thức &amp; Giờ Ngủ ngày ${dStr}">
+        ${hasAny ? `
+          <div class="health-pills-stack health-week-pills">
+            ${entry.gioThuc ? `<div class="health-pill ${getWakeColorClass(entry.gioThuc)}"><span class="health-pill-label">☀️ Thức</span><span>${entry.gioThuc}</span></div>` : ''}
+            ${entry.gioNgu ? `<div class="health-pill ${getSleepColorClass(entry.gioNgu)}"><span class="health-pill-label">🌙 Ngủ</span><span>${entry.gioNgu}</span></div>` : ''}
+            ${entry.soGioNgu ? `<div class="health-pill ${getDurationColorClass(entry.soGioNgu)}"><span class="health-pill-label">⏱️ Tổng</span><span>${entry.soGioNgu}</span></div>` : ''}
+          </div>
+          <button type="button" class="health-week-edit-hint">+ Sửa giờ</button>
+        ` : `
+          <button type="button" class="health-week-add-btn">+ Thêm Thức / Ngủ</button>
+        `}
+      </td>
+    `;
+  }).join('');
+
+  const avgDurStr = durMins.length && typeof minsToDurationStr === 'function'
+    ? minsToDurationStr(durMins.reduce((a, b) => a + b, 0) / durMins.length)
+    : '--:--';
+
+  return `
+    <tr class="health-week-row">
+      <td class="group-name-cell health-week-group-cell">
+        <div class="hwg-title">❤️ Sức khoẻ</div>
+        <span class="group-type-mini hwg-badge">Giờ Thức / Ngủ</span>
+        <div class="group-week-progress hwg-summary">
+          <div class="gwp-head">
+            <span>TB ngủ tuần</span>
+            <strong>${avgDurStr}</strong>
+          </div>
+          <div class="hwg-sub">Đã ghi: ${loggedDays}/7 ngày</div>
+        </div>
+      </td>
+      ${dayCellsHtml}
+    </tr>
+  `;
+}
+
 function renderWeekOverallProgressBar(weekDateStrSet) {
   const c = document.getElementById('dailyStatsContainer');
   c.classList.remove('month-mode');
@@ -125,6 +284,12 @@ function renderCalendarPage() {
   const isWeek = state.calendarMode === 'week';
   document.getElementById('weekCalendarWrapper').classList.toggle('hidden', !isWeek);
   document.getElementById('monthCalendarWrapper').classList.toggle('hidden', isWeek);
+
+  // Kích hoạt lazy load sự kiện chạy song song (không chặn render lịch)
+  if (typeof triggerEventsLazyLoad === 'function' && !state.eventsLoaded) {
+    triggerEventsLazyLoad(false);
+  }
+
   isWeek ? renderWeekView() : renderMonthView();
 }
 
@@ -145,6 +310,22 @@ function renderWeekView() {
   const monday = getMondayOfWeek(state.anchorDate), todayStr = formatDateDMY(getVietnamNow());
   const weekDates = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
   const weekDateStrSet = new Set(weekDates.map((d) => formatDateDMY(d)));
+
+  // Nạp ngầm dữ liệu Sức khoẻ cho năm của tuần đang xem nếu chưa nạp
+  if (typeof ensureSleepYearLoaded === 'function') {
+    const yearsToLoad = new Set(weekDates.map((d) => d.getFullYear()));
+    if (weekDates.some((d) => d.getMonth() === 0 && d.getDate() === 1)) {
+      yearsToLoad.add(weekDates[0].getFullYear() - 1);
+    }
+    const missingSleepYears = [...yearsToLoad].filter((yr) => !state.loadedSleepYears?.has(yr));
+    if (missingSleepYears.length) {
+      Promise.all(missingSleepYears.map((yr) => ensureSleepYearLoaded(yr, false, true))).then((results) => {
+        if (results.some(Boolean) && state.activePage === 'calendar' && state.calendarMode === 'week') {
+          renderWeekView();
+        }
+      });
+    }
+  }
 
   document.getElementById('periodLabel').textContent = `Tuần: ${formatDateDMY(weekDates[0])} — ${formatDateDMY(weekDates[6])}`;
   renderWeekOverallProgressBar(weekDateStrSet);
@@ -171,22 +352,40 @@ function renderWeekView() {
   }).join('')}</tr>`;
 
   const groups = getActiveGroupsSorted(), tbody = document.getElementById('weekTableBody');
-  if (!groups.length) { tbody.innerHTML = `<tr><td colspan="8" style="padding:32px;text-align:center;color:#64748b;">Chưa có Nhóm công việc nào đang bật. Hãy vào <strong>Cài đặt nhóm</strong>.</td></tr>`; return; }
+  const eventRowHtml = buildEventWeekRowHtml(weekDates, todayStr);
+  const healthRowHtml = buildHealthWeekRowHtml(weekDates, todayStr);
 
-  tbody.innerHTML = groups.map((g) => `
-    <tr>
-      <td class="group-name-cell">
-        <div>${escapeHtml(g.tenNhomCongViec)}</div>
-        ${getGroupTypeBadgeHtml(g.loaiCongViec)}
-        ${buildGroupWeekProgressHtml(g.maNhomCongViec, weekDateStrSet)}
-      </td>
-      ${weekDates.map((d) => {
-        const dStr = formatDateDMY(d), dow = d.getDay(), isW = dow === 0 || dow === 6, isT = dStr === todayStr;
-        const cards = state.tasks.filter((t) => t.nhomCongViec === g.maNhomCongViec && t.ngayThucHien === dStr).map((t) => buildTaskCardHtml(t)).join('');
-        return `<td class="calendar-cell ${isW ? 'weekend-cell' : ''} ${isT ? 'today-col' : ''}" data-drop-group="${escapeHtml(g.maNhomCongViec)}" data-drop-date="${dStr}"><div class="task-list">${cards}</div><button type="button" class="cell-add-btn" data-add-group="${escapeHtml(g.maNhomCongViec)}" data-add-date="${dStr}">+ Tạo công việc</button></td>`;
-      }).join('')}
-    </tr>
-  `).join('');
+  if (!groups.length) {
+    tbody.innerHTML = `${eventRowHtml}${healthRowHtml}<tr><td colspan="8" style="padding:32px;text-align:center;color:#64748b;">Chưa có Nhóm công việc nào đang bật. Hãy vào <strong>Cài đặt nhóm</strong>.</td></tr>`;
+  } else {
+    const groupRowsHtml = groups.map((g) => `
+      <tr>
+        <td class="group-name-cell">
+          <div>${escapeHtml(g.tenNhomCongViec)}</div>
+          ${getGroupTypeBadgeHtml(g.loaiCongViec)}
+          ${buildGroupWeekProgressHtml(g.maNhomCongViec, weekDateStrSet)}
+        </td>
+        ${weekDates.map((d) => {
+          const dStr = formatDateDMY(d), dow = d.getDay(), isW = dow === 0 || dow === 6, isT = dStr === todayStr;
+          const cards = state.tasks.filter((t) => t.nhomCongViec === g.maNhomCongViec && t.ngayThucHien === dStr).map((t) => buildTaskCardHtml(t)).join('');
+          return `<td class="calendar-cell ${isW ? 'weekend-cell' : ''} ${isT ? 'today-col' : ''}" data-drop-group="${escapeHtml(g.maNhomCongViec)}" data-drop-date="${dStr}"><div class="task-list">${cards}</div><button type="button" class="cell-add-btn" data-add-group="${escapeHtml(g.maNhomCongViec)}" data-add-date="${dStr}">+ Tạo công việc</button></td>`;
+        }).join('')}
+      </tr>
+    `).join('');
+    tbody.innerHTML = eventRowHtml + healthRowHtml + groupRowsHtml;
+  }
+
+  bindCalendarEventBoxes(tbody);
+
+  tbody.querySelectorAll('[data-week-health-date]').forEach((cell) => {
+    cell.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTaskContextMenu();
+      if (typeof openHealthModal === 'function') {
+        openHealthModal(cell.dataset.weekHealthDate);
+      }
+    });
+  });
 
   bindCalendarTaskEvents(tbody);
   bindCalendarDropZones(tbody);
@@ -207,11 +406,23 @@ function renderMonthView() {
   while (cur <= end) {
     const dStr = formatDateDMY(cur), dow = cur.getDay(), isW = dow === 0 || dow === 6, isT = dStr === todayStr;
     const cards = state.tasks.filter((t) => t.ngayThucHien === dStr).map((t) => buildTaskCardHtml(t, `<span class="task-group-tag">${escapeHtml(gMap[t.nhomCongViec] || t.nhomCongViec)}</span>`)).join('');
-    cells.push(`<div class="month-cell calendar-cell ${cur.getMonth() !== m ? 'other-month' : ''} ${isW ? 'is-weekend' : ''} ${isT ? 'today-col' : ''}" data-drop-date="${dStr}"><div class="month-cell-header"><span>${pad2(cur.getDate())}/${pad2(cur.getMonth() + 1)}</span>${isT ? '<span class="today-pill-tag">Hôm nay</span>' : ''}</div><div class="task-list">${cards}</div>${defG ? `<button type="button" class="cell-add-btn" data-add-group="${escapeHtml(defG)}" data-add-date="${dStr}">+ Tạo công việc</button>` : ''}</div>`);
+    const eventInnerHtml = !state.eventsLoaded
+      ? `<div class="event-shimmer-pill" style="height:20px;font-size:9.5px;">Đang tải...</div>`
+      : (typeof buildCalendarEventBoxesHtml === 'function' ? buildCalendarEventBoxesHtml(dStr) : '');
+
+    cells.push(`
+      <div class="month-cell calendar-cell ${cur.getMonth() !== m ? 'other-month' : ''} ${isW ? 'is-weekend' : ''} ${isT ? 'today-col' : ''}" data-drop-date="${dStr}">
+        <div class="month-cell-header"><span>${pad2(cur.getDate())}/${pad2(cur.getMonth() + 1)}</span>${isT ? '<span class="today-pill-tag">Hôm nay</span>' : ''}</div>
+        <div class="month-event-slot" data-month-event-date="${dStr}">${eventInnerHtml}</div>
+        <div class="task-list">${cards}</div>
+        ${defG ? `<button type="button" class="cell-add-btn" data-add-group="${escapeHtml(defG)}" data-add-date="${dStr}">+ Tạo công việc</button>` : ''}
+      </div>
+    `);
     cur.setDate(cur.getDate() + 1);
   }
   const body = document.getElementById('monthGridBody');
   body.innerHTML = cells.join('');
+  bindCalendarEventBoxes(body);
   bindCalendarTaskEvents(body);
   bindCalendarDropZones(body);
 }
@@ -495,7 +706,7 @@ function bindCalendarTaskEvents(c) {
 }
 
 /* ==========================================================================
-   POPUP CÔNG VIỆC (CHỌN / GỠ MỤC TIÊU NĂM LƯU NGAY)
+   POPUP CÔNG VIỆC (LỌC MỤC TIÊU THEO NHÓM & NÚT MỞ DANH SÁCH)
    ========================================================================== */
 
 function openTaskModal(task = null, defG = '', defDate = '') {
@@ -564,13 +775,34 @@ function renderTaskSelectedGoalChips() {
 }
 
 function setupTaskGoalAutocomplete() {
-  const input = document.getElementById('taskGoalSearchInput'), dd = document.getElementById('taskGoalSuggestions');
+  const input = document.getElementById('taskGoalSearchInput');
+  const dd = document.getElementById('taskGoalSuggestions');
+  const toggleBtn = document.getElementById('btnToggleTaskGoalList');
+
   const render = (kw) => {
-    const yr = getYearFromIsoDate(document.getElementById('taskDate').value), q = kw.trim().toLowerCase();
-    const list = state.goals.filter((g) => Number(g.namThucHien) === yr && !state.taskSelectedGoalIds.includes(g.maMucTieu) && (!q || g.tenMucTieu.toLowerCase().includes(q) || `tháng ${g.thangThucHien}`.includes(q) || g.trangThai.toLowerCase().includes(q)));
+    const yr = getYearFromIsoDate(document.getElementById('taskDate').value);
+    const gid = document.getElementById('selectedGroupId').value.trim();
+    const q = kw.trim().toLowerCase();
+
+    if (!gid) {
+      dd.innerHTML = `<div class="suggestion-item" style="color:#94a3b8;cursor:default;">Vui lòng chọn Nhóm công việc trước</div>`;
+      dd.classList.remove('hidden');
+      return;
+    }
+
+    const list = state.goals.filter(
+      (g) =>
+        Number(g.namThucHien) === yr &&
+        g.nhomCongViec === gid &&
+        !state.taskSelectedGoalIds.includes(g.maMucTieu) &&
+        (!q ||
+          g.tenMucTieu.toLowerCase().includes(q) ||
+          `tháng ${g.thangThucHien}`.includes(q) ||
+          g.trangThai.toLowerCase().includes(q))
+    );
 
     dd.innerHTML = !list.length
-      ? `<div class="suggestion-item" style="color:#94a3b8;cursor:default;">Không có mục tiêu năm ${yr} phù hợp</div>`
+      ? `<div class="suggestion-item" style="color:#94a3b8;cursor:default;">Không có mục tiêu năm ${yr} phù hợp trong nhóm này</div>`
       : list.map((g) => {
           const pillCls = g.trangThai === 'Đã hoàn thành' ? 'pill-done' : g.trangThai === 'Đang thực hiện' ? 'pill-doing' : 'pill-todo';
           return `
@@ -607,9 +839,28 @@ function setupTaskGoalAutocomplete() {
     }));
     dd.classList.remove('hidden');
   };
+
   input.addEventListener('focus', () => render(input.value));
   input.addEventListener('input', () => render(input.value));
-  document.addEventListener('click', (e) => { if (!document.getElementById('taskGoalSelectContainer').contains(e.target)) dd.classList.add('hidden'); });
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (dd.classList.contains('hidden')) {
+        render('');
+        input.focus();
+      } else {
+        dd.classList.add('hidden');
+      }
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!document.getElementById('taskGoalSelectContainer')?.contains(e.target)) {
+      dd.classList.add('hidden');
+    }
+  });
 }
 
 function renderStatusButtons() {
@@ -630,11 +881,21 @@ function setupGroupAutocomplete() {
   const render = (kw) => {
     const list = getActiveGroupsSorted().filter((g) => g.tenNhomCongViec.toLowerCase().includes(kw.trim().toLowerCase()));
     dd.innerHTML = !list.length ? `<div class="suggestion-item" style="color:#94a3b8;cursor:default;">Không tìm thấy nhóm phù hợp</div>` : list.map((g) => `<div class="suggestion-item" data-gid="${escapeHtml(g.maNhomCongViec)}" data-gname="${escapeHtml(g.tenNhomCongViec)}"><span>${escapeHtml(g.tenNhomCongViec)}</span>${getGroupTypeBadgeHtml(g.loaiCongViec)}</div>`).join('');
-    dd.querySelectorAll('[data-gid]').forEach((it) => it.addEventListener('mousedown', (e) => { e.preventDefault(); hid.value = it.dataset.gid; input.value = it.dataset.gname; dd.classList.add('hidden'); }));
+    dd.querySelectorAll('[data-gid]').forEach((it) => it.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      hid.value = it.dataset.gid;
+      input.value = it.dataset.gname;
+      dd.classList.add('hidden');
+      document.getElementById('taskGoalSuggestions')?.classList.add('hidden');
+    }));
     dd.classList.remove('hidden');
   };
   input.addEventListener('focus', () => render(''));
-  input.addEventListener('input', () => { hid.value = ''; render(input.value); });
+  input.addEventListener('input', () => {
+    hid.value = '';
+    document.getElementById('taskGoalSuggestions')?.classList.add('hidden');
+    render(input.value);
+  });
   document.addEventListener('click', (e) => { if (!document.getElementById('groupSelectContainer').contains(e.target)) dd.classList.add('hidden'); });
 }
 
@@ -688,13 +949,19 @@ function bindCalendarEvents() {
   document.getElementById('btnNextPeriod').addEventListener('click', () => { const d = new Date(state.anchorDate); state.calendarMode === 'week' ? d.setDate(d.getDate() + 7) : d.setMonth(d.getMonth() + 1); state.anchorDate = d; renderCurrentPage(); });
   document.getElementById('btnToday').addEventListener('click', () => { state.anchorDate = getVietnamNow(); renderCurrentPage(); });
   document.getElementById('btnRefreshData').addEventListener('click', async () => {
-    const res = await callApi('getInitData', { year: state.anchorDate.getFullYear() }, true, 'Đang đồng bộ dữ liệu...');
+    const year = state.anchorDate.getFullYear();
+    // Tải lại sự kiện song song không chặn
+    if (typeof triggerEventsLazyLoad === 'function') triggerEventsLazyLoad(true);
+    const res = await callApi('getInitData', { year }, true, 'Đang đồng bộ dữ liệu...');
     if (res.success) {
       state.groups = res.groups || [];
       state.tasks = res.tasks || [];
       state.goals = res.goals || [];
       state.goalTasks = res.goalTasks || [];
-      state.loadedYears = new Set([res.year || state.anchorDate.getFullYear()]);
+      state.loadedYears = new Set([res.year || year]);
+      if (typeof ensureSleepYearLoaded === 'function') {
+        await ensureSleepYearLoaded(year, true, true);
+      }
       populateGroupFilterSelects();
       renderCurrentPage();
     }

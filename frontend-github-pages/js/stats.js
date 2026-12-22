@@ -1,3 +1,5 @@
+state.expandedGoalStatsKey = state.expandedGoalStatsKey || null;
+
 function initPieMonthOptions() {
   const sel = document.getElementById('pieMonthSelect');
   if (sel) sel.innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i + 1 === state.pieMonth ? 'selected' : ''}>Tháng ${i + 1}</option>`).join('');
@@ -86,36 +88,192 @@ function renderGroupMonthHeatmap(year) {
   el.innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
 }
 
+function buildGoalProgressBarHtml(prog) {
+  if (!prog.total) return `<span style="font-size:12px;color:#94a3b8;">Chưa có công việc (0)</span>`;
+  return `
+    <div class="stacked-bar-track">
+      <div class="stacked-seg-done" style="width:${prog.donePct.toFixed(1)}%" title="Đã hoàn thành: ${prog.done}"></div>
+      <div class="stacked-seg-doing" style="width:${prog.doingPct.toFixed(1)}%" title="Đang thực hiện: ${prog.doing}"></div>
+      <div class="stacked-seg-todo" style="width:${prog.todoPct.toFixed(1)}%" title="Chưa thực hiện: ${prog.todo}"></div>
+    </div>
+    <div class="stacked-bar-legend">
+      <span class="stacked-legend-chip"><i class="dot dot-done"></i> ${prog.done} (${prog.donePct.toFixed(0)}%)</span>
+      <span class="stacked-legend-chip"><i class="dot dot-doing"></i> ${prog.doing} (${prog.doingPct.toFixed(0)}%)</span>
+      <span class="stacked-legend-chip"><i class="dot dot-todo"></i> ${prog.todo} (${prog.todoPct.toFixed(0)}%)</span>
+    </div>
+  `;
+}
+
+function buildGoalExpandedTasksRowHtml(titleLabel, taskList, gInfo) {
+  const sortedTasks = [...taskList].sort((a, b) => {
+    const pa = parseTaskDMY(a.ngayThucHien), pb = parseTaskDMY(b.ngayThucHien);
+    const ta = pa ? new Date(pa.y, pa.m - 1, pa.d).getTime() : 0;
+    const tb = pb ? new Date(pb.y, pb.m - 1, pb.d).getTime() : 0;
+    return ta - tb;
+  });
+
+  const content = !sortedTasks.length
+    ? `<div class="goal-tasks-drawer-empty">Không có công việc nào trong mục này.</div>`
+    : `<div class="goal-tasks-drawer-list">
+        ${sortedTasks.map((t) => {
+          const g = gInfo[t.nhomCongViec];
+          const pillCls = t.trangThai === 'Đã hoàn thành' ? 'pill-done' : t.trangThai === 'Đang thực hiện' ? 'pill-doing' : 'pill-todo';
+          return `
+            <div class="goal-drawer-task-item" data-stats-edit-task="${escapeHtml(t.maCongViec)}" title="Bấm để chỉnh sửa công việc">
+              <div class="gdt-left">
+                <span class="gdt-title">${escapeHtml(t.tenCongViec)}</span>
+                <div class="gdt-meta">
+                  <span>📅 ${escapeHtml(t.ngayThucHien)}</span>
+                  ${g ? `<span>• ${escapeHtml(g.tenNhomCongViec)}</span>` : ''}
+                  <span class="stat-pill ${pillCls}">${escapeHtml(t.trangThai)}</span>
+                </div>
+              </div>
+              <button type="button" class="btn-drawer-edit" data-stats-edit-task="${escapeHtml(t.maCongViec)}">Chỉnh sửa</button>
+            </div>
+          `;
+        }).join('')}
+      </div>`;
+
+  return `
+    <tr class="goal-tasks-drawer-row">
+      <td colspan="16" class="goal-tasks-drawer-cell">
+        <div class="goal-tasks-drawer-box">
+          <div class="goal-tasks-drawer-head">
+            <span>Danh sách công việc: <strong>${escapeHtml(titleLabel)}</strong> (${sortedTasks.length} việc)</span>
+            <button type="button" class="btn-drawer-close" data-close-goal-drawer="1">&times; Đóng</button>
+          </div>
+          ${content}
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
 function renderGoalStatsTable(year) {
-  const el = document.getElementById('goalStatsTable'), goals = state.goals.filter((g) => Number(g.namThucHien) === year);
-  if (!goals.length) { el.innerHTML = `<tbody><tr><td style="padding:24px;color:#64748b;">Chưa có Mục tiêu năm nào trong năm ${year}.</td></tr></tbody>`; return; }
-  const gInfo = {}, gOrder = {}; getAllGroupsSorted().forEach((g, i) => { gInfo[g.maNhomCongViec] = g; gOrder[g.maNhomCongViec] = i; });
+  const el = document.getElementById('goalStatsTable');
+  const goals = state.goals.filter((g) => Number(g.namThucHien) === year);
+  const gInfo = {}, gOrder = {};
+  getAllGroupsSorted().forEach((g, i) => { gInfo[g.maNhomCongViec] = g; gOrder[g.maNhomCongViec] = i; });
+
   const sorted = [...goals].sort((a, b) => (gOrder[a.nhomCongViec] ?? 9999) - (gOrder[b.nhomCongViec] ?? 9999) || a.thangThucHien - b.thangThucHien);
-  const tMap = {}; state.tasks.forEach((t) => { tMap[t.maCongViec] = t; });
+  const tMap = {};
+  state.tasks.forEach((t) => { tMap[t.maCongViec] = t; });
+
+  // Tìm các công việc trong năm không thuộc mục tiêu nào
+  const allLinkedTaskIds = new Set(state.goalTasks.map((l) => l.maCongViec));
+  const unlinkedYearTasks = state.tasks.filter((t) => {
+    const p = parseTaskDMY(t.ngayThucHien);
+    return p && p.y === year && !allLinkedTaskIds.has(t.maCongViec);
+  });
+
+  if (!sorted.length && !unlinkedYearTasks.length) {
+    el.innerHTML = `<tbody><tr><td style="padding:24px;color:#64748b;">Chưa có Mục tiêu năm hoặc công việc nào trong năm ${year}.</td></tr></tbody>`;
+    return;
+  }
+
   let maxC = 0;
   const rows = sorted.map((gl) => {
-    const ids = getLinkedTaskIdsOfGoal(gl.maMucTieu), mc = Array(13).fill(0);
-    ids.forEach((id) => { const p = parseTaskDMY(tMap[id]?.ngayThucHien); if (p && p.y === year) { mc[p.m]++; if (mc[p.m] > maxC) maxC = mc[p.m]; } });
-    return { gl, mc, prog: computeTaskProgressStats(ids) };
+    const ids = getLinkedTaskIdsOfGoal(gl.maMucTieu);
+    const mc = Array(13).fill(0);
+    const tasksOfGoal = [];
+    ids.forEach((id) => {
+      const t = tMap[id];
+      if (!t) return;
+      tasksOfGoal.push(t);
+      const p = parseTaskDMY(t.ngayThucHien);
+      if (p && p.y === year) {
+        mc[p.m]++;
+        if (mc[p.m] > maxC) maxC = mc[p.m];
+      }
+    });
+    return { key: gl.maMucTieu, gl, mc, tasks: tasksOfGoal, prog: computeTaskProgressStats(ids) };
   });
-  const head = '<th>Nhóm công việc</th><th>Mục tiêu năm</th>' + Array.from({ length: 12 }, (_, i) => `<th>T${i + 1}</th>`).join('') + '<th>Tổng</th><th>Tiến độ thực hiện (% &amp; Số lượng)</th>';
-  const body = rows.map(({ gl, mc, prog }) => {
+
+  // Thống kê dòng Công việc không thuộc mục tiêu nào
+  const unlinkedMc = Array(13).fill(0);
+  unlinkedYearTasks.forEach((t) => {
+    const p = parseTaskDMY(t.ngayThucHien);
+    if (p && p.y === year) {
+      unlinkedMc[p.m]++;
+      if (unlinkedMc[p.m] > maxC) maxC = unlinkedMc[p.m];
+    }
+  });
+  const unlinkedProg = computeTaskProgressStats(unlinkedYearTasks.map((t) => t.maCongViec));
+
+  const head = '<th>Nhóm công việc</th><th>Mục tiêu năm (Bấm để xem công việc)</th>' + Array.from({ length: 12 }, (_, i) => `<th>T${i + 1}</th>`).join('') + '<th>Tổng</th><th>Tiến độ thực hiện (% &amp; Số lượng)</th>';
+
+  const goalRowsHtml = rows.map(({ key, gl, mc, tasks, prog }) => {
     const g = gInfo[gl.nhomCongViec];
-    const bar = prog.total
-      ? `<div class="stacked-bar-track">
-           <div class="stacked-seg-done" style="width:${prog.donePct.toFixed(1)}%" title="Đã hoàn thành: ${prog.done}"></div>
-           <div class="stacked-seg-doing" style="width:${prog.doingPct.toFixed(1)}%" title="Đang thực hiện: ${prog.doing}"></div>
-           <div class="stacked-seg-todo" style="width:${prog.todoPct.toFixed(1)}%" title="Chưa thực hiện: ${prog.todo}"></div>
-         </div>
-         <div class="stacked-bar-legend">
-           <span class="stacked-legend-chip"><i class="dot dot-done"></i> ${prog.done} (${prog.donePct.toFixed(0)}%)</span>
-           <span class="stacked-legend-chip"><i class="dot dot-doing"></i> ${prog.doing} (${prog.doingPct.toFixed(0)}%)</span>
-           <span class="stacked-legend-chip"><i class="dot dot-todo"></i> ${prog.todo} (${prog.todoPct.toFixed(0)}%)</span>
-         </div>`
-      : `<span style="font-size:12px;color:#94a3b8;">Chưa gắn công việc (0)</span>`;
-    return `<tr><td class="heatmap-month-label">${g ? `${escapeHtml(g.tenNhomCongViec)} ${getGroupTypeBadgeHtml(g.loaiCongViec)}` : '<span style="color:#64748b;font-style:italic;">Chưa phân nhóm</span>'}</td><td class="goal-stats-name-cell"><div>${escapeHtml(gl.tenMucTieu)}</div><span style="font-size:11px;color:#64748b;">T${gl.thangThucHien}/${gl.namThucHien}</span></td>${Array.from({ length: 12 }, (_, i) => `<td style="${getHeatmapCellStyle(mc[i + 1], maxC)}">${mc[i + 1]}</td>`).join('')}<td class="heatmap-total-col">${prog.total}</td><td class="goal-stats-progress-cell">${bar}</td></tr>`;
+    const isExpanded = state.expandedGoalStatsKey === key;
+    return `
+      <tr class="goal-stats-clickable-row ${isExpanded ? 'is-expanded' : ''}" data-goal-stats-key="${escapeHtml(key)}">
+        <td class="heatmap-month-label">${g ? `${escapeHtml(g.tenNhomCongViec)} ${getGroupTypeBadgeHtml(g.loaiCongViec)}` : '<span style="color:#64748b;font-style:italic;">Chưa phân nhóm</span>'}</td>
+        <td class="goal-stats-name-cell">
+          <div class="goal-stats-name-wrap">
+            <span class="goal-expand-caret">${isExpanded ? '▾' : '▸'}</span>
+            <div>
+              <div>${escapeHtml(gl.tenMucTieu)}</div>
+              <span style="font-size:11px;color:#64748b;">T${gl.thangThucHien}/${gl.namThucHien}</span>
+            </div>
+          </div>
+        </td>
+        ${Array.from({ length: 12 }, (_, i) => `<td style="${getHeatmapCellStyle(mc[i + 1], maxC)}">${mc[i + 1]}</td>`).join('')}
+        <td class="heatmap-total-col">${prog.total}</td>
+        <td class="goal-stats-progress-cell">${buildGoalProgressBarHtml(prog)}</td>
+      </tr>
+      ${isExpanded ? buildGoalExpandedTasksRowHtml(gl.tenMucTieu, tasks, gInfo) : ''}
+    `;
   }).join('');
-  el.innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
+
+  // Dòng thống kê các Công việc không thuộc mục tiêu nào
+  const unlinkedKey = '__UNLINKED__';
+  const isUnlinkedExpanded = state.expandedGoalStatsKey === unlinkedKey;
+  const unlinkedRowHtml = `
+    <tr class="goal-stats-clickable-row goal-stats-unlinked-row ${isUnlinkedExpanded ? 'is-expanded' : ''}" data-goal-stats-key="${unlinkedKey}">
+      <td class="heatmap-month-label"><span class="unlinked-badge">Không phân mục tiêu</span></td>
+      <td class="goal-stats-name-cell">
+        <div class="goal-stats-name-wrap">
+          <span class="goal-expand-caret">${isUnlinkedExpanded ? '▾' : '▸'}</span>
+          <div>
+            <div>Công việc không thuộc mục tiêu nào (${year})</div>
+            <span style="font-size:11px;color:#64748b;">Các công việc phát sinh độc lập</span>
+          </div>
+        </div>
+      </td>
+      ${Array.from({ length: 12 }, (_, i) => `<td style="${getHeatmapCellStyle(unlinkedMc[i + 1], maxC)}">${unlinkedMc[i + 1]}</td>`).join('')}
+      <td class="heatmap-total-col">${unlinkedProg.total}</td>
+      <td class="goal-stats-progress-cell">${buildGoalProgressBarHtml(unlinkedProg)}</td>
+    </tr>
+    ${isUnlinkedExpanded ? buildGoalExpandedTasksRowHtml(`Công việc không thuộc mục tiêu nào (${year})`, unlinkedYearTasks, gInfo) : ''}
+  `;
+
+  el.innerHTML = `<thead><tr>${head}</tr></thead><tbody>${goalRowsHtml}${unlinkedRowHtml}</tbody>`;
+
+  // Gắn sự kiện click mở / đóng danh sách công việc
+  el.querySelectorAll('[data-goal-stats-key]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const k = row.dataset.goalStatsKey;
+      state.expandedGoalStatsKey = state.expandedGoalStatsKey === k ? null : k;
+      renderGoalStatsTable(year);
+    });
+  });
+
+  el.querySelectorAll('[data-close-goal-drawer]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.expandedGoalStatsKey = null;
+      renderGoalStatsTable(year);
+    });
+  });
+
+  // Gắn sự kiện click chỉnh sửa công việc
+  el.querySelectorAll('[data-stats-edit-task]').forEach((item) => {
+    item.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const t = state.tasks.find((x) => x.maCongViec === item.dataset.statsEditTask);
+      if (t) openTaskModal(t);
+    });
+  });
 }
 
 function renderBothPieCharts() {
@@ -143,6 +301,7 @@ function bindStatsEvents() {
     const btn = document.getElementById('btnPrevYear');
     withClickGuard('statsPrevYear', btn, async () => {
       state.heatmapYear--;
+      state.expandedGoalStatsKey = null;
       await renderCurrentPage();
     });
   });
@@ -151,6 +310,7 @@ function bindStatsEvents() {
     const btn = document.getElementById('btnNextYear');
     withClickGuard('statsNextYear', btn, async () => {
       state.heatmapYear++;
+      state.expandedGoalStatsKey = null;
       await renderCurrentPage();
     });
   });

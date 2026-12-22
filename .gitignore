@@ -1,5 +1,6 @@
 # Không đẩy code Backend Google Apps Script lên GitHub
 backend-gas/
+docs/
 
 # Không đẩy các file cấu hình và xác thực của clasp lên GitHub
 .clasp.json

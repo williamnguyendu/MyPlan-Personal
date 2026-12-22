@@ -1,0 +1,64 @@
+<section id="pageEvents" class="page-section hidden">
+  <div class="section-header">
+    <div>
+      <h2>Sự kiện &amp; Ngày đặc biệt</h2>
+      <p>Quản lý Ngày Lễ, Sinh nhật, Kỷ niệm và các sự kiện quan trọng — tự động đồng bộ nổi bật lên Lịch công việc</p>
+    </div>
+    <div class="events-header-actions">
+      <button type="button" id="btnEventsRefresh" class="btn-health-refresh" title="Đồng bộ lại danh sách sự kiện">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+          <path d="M16 16h5v5"></path>
+        </svg>
+        <span>Làm mới</span>
+      </button>
+      <button type="button" id="btnAddEvent" class="btn-primary">+ Thêm sự kiện</button>
+    </div>
+  </div>
+
+  <!-- Thanh chuyển Tab: Danh sách theo năm & Quản lý định kỳ -->
+  <div class="events-tabs-bar" role="tablist">
+    <button type="button" class="events-tab-btn active" data-events-tab="years" role="tab" aria-selected="true">
+      <span>📅 Danh sách theo năm</span>
+      <span id="tabCountYears" class="ev-tab-badge">0</span>
+    </button>
+    <button type="button" class="events-tab-btn" data-events-tab="recurring" role="tab" aria-selected="false">
+      <span>🔁 Định kỳ (Hằng năm &amp; Hằng tháng)</span>
+      <span id="tabCountRecurring" class="ev-tab-badge">0</span>
+    </button>
+  </div>
+
+  <!-- Thanh tìm kiếm & lọc nhanh -->
+  <div class="events-filter-bar">
+    <div class="events-search-box">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" id="eventsSearchInput" placeholder="Tìm theo tên sự kiện, ngày (dd/mm/yyyy), mô tả..." autocomplete="off" />
+    </div>
+    <div class="events-filter-selects">
+      <select id="eventsTypeFilter" class="clean-select" title="Lọc theo loại sự kiện">
+        <option value="ALL">Tất cả loại</option>
+        <option value="Ngày Lễ">🎉 Ngày Lễ</option>
+        <option value="Sinh nhật">🎂 Sinh nhật</option>
+        <option value="Kỷ niệm">💖 Kỷ niệm</option>
+        <option value="Khác">📌 Khác</option>
+      </select>
+      <select id="eventsRepeatFilter" class="clean-select" title="Lọc theo tần suất">
+        <option value="ALL">Tất cả tần suất</option>
+        <option value="Một lần">Một lần</option>
+        <option value="Hằng tháng">Hằng tháng</option>
+        <option value="Hằng năm">Hằng năm</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Khu vực hiển thị nội dung theo Tab -->
+  <div id="eventsListContainer" class="events-years-stack"></div>
+
+  <!-- Phân trang (chỉ hiển thị ở Tab Theo năm - 5 năm / trang) -->
+  <div id="eventsPaginationBar" class="events-pagination hidden"></div>
+</section>

@@ -5,6 +5,7 @@
 state.sleepLogs = state.sleepLogs || [];
 state.healthAnchorDate = state.healthAnchorDate || getVietnamNow();
 state.loadedSleepYears = state.loadedSleepYears || new Set();
+const inFlightSleepYears = new Set();
 
 function timeStrToMins(hhmm) {
   const m = String(hhmm || '').match(/^(\d{1,2}):(\d{1,2})$/);
@@ -63,18 +64,27 @@ function getDaySleepEntry(dmy) {
   };
 }
 
-async function ensureSleepYearLoaded(year, forceReload = false) {
+async function ensureSleepYearLoaded(year, forceReload = false, silent = false) {
   const y = Number(year);
+  if (!y) return false;
   if (!forceReload && state.loadedSleepYears.has(y)) return true;
+  if (inFlightSleepYears.has(y)) return false;
 
-  const res = await callApi('getSleepLogs', { year: y }, true, `Đang tải dữ liệu sức khoẻ năm ${y}...`);
-  if (!res || !res.success) return false;
+  inFlightSleepYears.add(y);
+  if (silent) setSyncStatus(1);
+  try {
+    const res = await callApi('getSleepLogs', { year: y }, !silent, `Đang tải dữ liệu sức khoẻ năm ${y}...`);
+    if (!res || !res.success) return false;
 
-  const map = new Map(state.sleepLogs.map((r) => [`${r.ngay}__${r.thucNgu}`, r]));
-  (res.sleepLogs || []).forEach((r) => map.set(`${r.ngay}__${r.thucNgu}`, r));
-  state.sleepLogs = Array.from(map.values());
-  state.loadedSleepYears.add(y);
-  return true;
+    const map = new Map(state.sleepLogs.map((r) => [`${r.ngay}__${r.thucNgu}`, r]));
+    (res.sleepLogs || []).forEach((r) => map.set(`${r.ngay}__${r.thucNgu}`, r));
+    state.sleepLogs = Array.from(map.values());
+    state.loadedSleepYears.add(y);
+    return true;
+  } finally {
+    inFlightSleepYears.delete(y);
+    if (silent) setSyncStatus(-1);
+  }
 }
 
 function renderHealthAverages(y, m) {
@@ -163,23 +173,22 @@ function renderHealthLineChart(y, m) {
   const daysInM = new Date(y, m + 1, 0).getDate();
   const wakePtsRaw = [];
   const sleepPtsRaw = [];
-  const sleepBands = []; // Các cột dọc nối Giờ Ngủ đêm trước -> Giờ Thức sáng ngày D
+  const sleepBands = [];
 
-  // Trục Y liên tục theo phút: 21:00 (1260) -> 09:30 hôm sau (2010)
-  const axisMin = 21 * 60;          // 21:00
-  const axisMax = 33 * 60 + 30;     // 09:30 sáng hôm sau
+  const axisMin = 21 * 60;
+  const axisMax = 33 * 60 + 30;
 
   const toContinuousSleepMins = (hhmm) => {
     let sm = timeStrToMins(hhmm);
     if (sm === null) return null;
-    if (sm < 12 * 60) sm += 1440; // 00:30 -> 24:30
+    if (sm < 12 * 60) sm += 1440;
     return sm;
   };
 
   const toContinuousWakeMins = (hhmm) => {
     const wm = timeStrToMins(hhmm);
     if (wm === null) return null;
-    return wm + 1440; // 06:30 -> 30:30
+    return wm + 1440;
   };
 
   for (let day = 1; day <= daysInM; day++) {
@@ -202,7 +211,6 @@ function renderHealthLineChart(y, m) {
       }
     }
 
-    // Dải kết nối Số giờ ngủ: Giờ Ngủ hôm trước -> Giờ Thức hôm nay
     if (entry.gioThuc && prevEntry.gioNgu) {
       const sPrev = toContinuousSleepMins(prevEntry.gioNgu);
       const wNow = toContinuousWakeMins(entry.gioThuc);
@@ -233,7 +241,6 @@ function renderHealthLineChart(y, m) {
   const xOf = (day) => padL + ((day - 1) / Math.max(1, daysInM - 1)) * plotW;
   const yOf = (contMins) => {
     const clamped = Math.min(axisMax, Math.max(axisMin, contMins));
-    // Giờ Ngủ (nhỏ hơn, ~22:00) nằm dưới; Giờ Thức (lớn hơn, ~06:30) nằm trên
     return padT + plotH - ((clamped - axisMin) / (axisMax - axisMin)) * plotH;
   };
 
@@ -243,7 +250,6 @@ function renderHealthLineChart(y, m) {
   const wakePath = buildSmoothPath(wakePoints);
   const sleepPath = buildSmoothPath(sleepPoints);
 
-  // Vạch giờ chuẩn rõ ràng (21:00, 22:00, 23:00, 00:00, 02:00, 04:00, 05:00, 06:00, 07:00, 08:00, 09:00)
   const yTickMins = [
     21 * 60, 22 * 60, 23 * 60, 24 * 60,
     26 * 60, 28 * 60, 29 * 60, 30 * 60, 31 * 60, 32 * 60, 33 * 60
@@ -260,13 +266,11 @@ function renderHealthLineChart(y, m) {
     `;
   }).join('');
 
-  // 2 vùng chuẩn xanh lá dịu: Giờ Ngủ (22:00–23:00) và Giờ Thức (05:00–08:00)
   const sleepBandTop = yOf(23 * 60);
   const sleepBandH = yOf(22 * 60) - sleepBandTop;
   const wakeBandTop = yOf(32 * 60);
   const wakeBandH = yOf(29 * 60) - wakeBandTop;
 
-  // Các thanh dọc thể hiện khoảng Số giờ ngủ mỗi ngày (màu xanh lá / vàng / đỏ dịu)
   const bandsHtml = sleepBands.map((b) => {
     const x = xOf(b.day);
     const yTop = yOf(b.wMins);
@@ -286,7 +290,6 @@ function renderHealthLineChart(y, m) {
     `;
   }).join('');
 
-  // Nhãn ngày trục X
   const xLabelsHtml = [];
   for (let d = 1; d <= daysInM; d++) {
     if (d === 1 || d === daysInM || d % 2 === 1) {
@@ -309,11 +312,9 @@ function renderHealthLineChart(y, m) {
   wrap.innerHTML = `
     <div id="hcTooltip" class="hc-tooltip" style="opacity:0;"></div>
     <svg viewBox="0 0 ${W} ${H}" class="health-chart-svg">
-      <!-- Dải chuẩn xanh lá mờ cho Giờ Thức (05:00 - 08:00) -->
       <rect x="${padL}" y="${wakeBandTop.toFixed(1)}" width="${plotW}" height="${wakeBandH.toFixed(1)}" rx="8" fill="#fef3c7" fill-opacity="0.42" />
       <text x="${W - padR - 6}" y="${(wakeBandTop + 13).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="#b45309">Vùng chuẩn Thức (05:00 – 08:00)</text>
 
-      <!-- Dải chuẩn tím xanh mờ cho Giờ Ngủ (22:00 - 23:00) -->
       <rect x="${padL}" y="${sleepBandTop.toFixed(1)}" width="${plotW}" height="${sleepBandH.toFixed(1)}" rx="8" fill="#e0e7ff" fill-opacity="0.52" />
       <text x="${W - padR - 6}" y="${(sleepBandTop + 13).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="#4338ca">Vùng chuẩn Ngủ (22:00 – 23:00)</text>
 
@@ -397,7 +398,7 @@ async function renderHealthPage() {
 }
 
 /* ==========================================================================
-   POPUP NHẬP GIỜ THỨC / NGỦ
+   POPUP NHẬP GIỜ THỨC / NGỦ (DÙNG CHUNG CHO TRANG SỨC KHOẺ & LỊCH TUẦN)
    ========================================================================== */
 
 function updateSleepPreview() {
@@ -480,7 +481,13 @@ async function handleSaveHealthSubmit(e) {
     const affected = new Set(res.affectedDates || [ngay]);
     state.sleepLogs = state.sleepLogs.filter((r) => !affected.has(r.ngay));
     (res.sleepLogs || []).forEach((r) => state.sleepLogs.push(r));
-    renderHealthPage();
+
+    // Cập nhật ngay trang đang hiển thị (Sức khoẻ hoặc Lịch công việc)
+    if (state.activePage === 'health') {
+      renderHealthPage();
+    } else if (state.activePage === 'calendar') {
+      renderCalendarPage();
+    }
   }
 }
 

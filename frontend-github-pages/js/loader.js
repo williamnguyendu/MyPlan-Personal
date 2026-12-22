@@ -8,6 +8,7 @@ const PARTIAL_INCLUDES = [
   { id: 'slot-sidebar', url: 'frontend-github-pages/partials/layout/sidebar.html' },
   { id: 'slot-page-goals', url: 'frontend-github-pages/partials/pages/goals.html' },
   { id: 'slot-page-calendar', url: 'frontend-github-pages/partials/pages/calendar.html' },
+  { id: 'slot-page-events', url: 'frontend-github-pages/partials/pages/events.html' },
   { id: 'slot-page-health', url: 'frontend-github-pages/partials/pages/health.html' },
   { id: 'slot-page-stats', url: 'frontend-github-pages/partials/pages/stats.html' },
   { id: 'slot-page-groups', url: 'frontend-github-pages/partials/pages/groups.html' },
@@ -16,6 +17,7 @@ const PARTIAL_INCLUDES = [
     'frontend-github-pages/partials/modals/goal-modal.html',
     'frontend-github-pages/partials/modals/group-modal.html',
     'frontend-github-pages/partials/modals/health-modal.html',
+    'frontend-github-pages/partials/modals/event-modal.html',
     'frontend-github-pages/partials/modals/confirm-modal.html',
     'frontend-github-pages/partials/modals/welcome-modal.html',
     'frontend-github-pages/partials/modals/change-password-modal.html',
@@ -28,7 +30,6 @@ async function loadHtmlPartial(url) {
   const res = await fetch(`${url}${sep}t=${Date.now()}`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Không thể tải partial: ${url}`);
 
-  // Ép giải mã UTF-8 chuẩn để tránh lỗi font tiếng Việt trên một số local server
   const buffer = await res.arrayBuffer();
   return new TextDecoder('utf-8').decode(buffer);
 }
@@ -47,7 +48,6 @@ async function initAppPartials() {
       }
     }));
 
-    // Đánh dấu toàn bộ DOM đã sẵn sàng (phòng trường hợp main.js / mobile.js nạp sau)
     window.__PARTIALS_READY__ = true;
     window.dispatchEvent(new CustomEvent('app-partials-ready'));
   } catch (err) {
