@@ -153,9 +153,6 @@ function bindCalendarEventBoxes(container) {
   });
 }
 
-/**
- * Cập nhật riêng các ô Sự kiện sau khi Lazy Load tải xong (không render lại toàn bộ lịch)
- */
 function updateCalendarEventSlots() {
   if (state.calendarMode === 'week') {
     const tbody = document.getElementById('weekTableBody');
@@ -180,6 +177,187 @@ function updateCalendarEventSlots() {
         ? (typeof buildCalendarEventBoxesHtml === 'function' ? buildCalendarEventBoxesHtml(dStr) : '')
         : `<div class="event-shimmer-pill" style="height:20px;font-size:9.5px;">Đang tải...</div>`;
       bindCalendarEventBoxes(slot);
+    });
+  }
+}
+
+/* ==========================================================================
+   DÒNG TIẾN ĐỘ ĐỌC SÁCH TRÊN LỊCH TUẦN & THÁNG (THÊM MỚI + KÉO THẢ + CHUỘT PHẢI)
+   ========================================================================== */
+
+let draggedTaskId = null;
+let draggedBookProgressId = null;
+
+function buildCalendarBookCardsHtml(dStr) {
+  if (typeof getBookProgressForDate !== 'function') return '';
+  const list = getBookProgressForDate(dStr);
+  if (!list.length) return '';
+  const bookMap = {};
+  (state.books || []).forEach((b) => { bookMap[b.maSach] = b; });
+
+  return `
+    <div class="task-list">
+      ${list.map((pr) => {
+        const b = bookMap[pr.maSach];
+        const bName = b ? b.tenSach : pr.maSach;
+        return `
+          <div class="cal-book-card ${getStatusClass(pr.trangThai)}" draggable="true" data-cal-bp-id="${escapeHtml(pr.maTienDo)}"
+               title="Click để sửa • Kéo thả sang ngày khác để đổi ngày • Chuột phải để đổi nhanh trạng thái">
+            <span class="task-status-icon">${getStatusIconSvg(pr.trangThai)}</span>
+            <div class="task-card-content">
+              <span class="cal-book-name-tag">📚 ${escapeHtml(bName)}</span>
+              <span class="task-title-text">${escapeHtml(pr.moTa)}</span>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function buildWeekBookCellInnerHtml(dStr) {
+  if (!state.booksLoaded) {
+    return `<div class="event-shimmer-pill" style="background:linear-gradient(90deg,#d1fae5 25%,#ecfdf5 50%,#d1fae5 75%);color:#047857;border-color:#6ee7b7;">Đang tải đọc sách...</div>`;
+  }
+  const cardsHtml = buildCalendarBookCardsHtml(dStr);
+  return `${cardsHtml}<button type="button" class="book-week-add-btn" data-add-book-progress-date="${dStr}">+ Đọc sách</button>`;
+}
+
+function buildBookWeekRowHtml(weekDates, todayStr) {
+  if (typeof getBookProgressForDate !== 'function') return '';
+
+  let totalWeekRead = 0;
+  let doneWeekRead = 0;
+  const cellsHtml = weekDates.map((d) => {
+    const dStr = formatDateDMY(d);
+    const dow = d.getDay();
+    const isW = dow === 0 || dow === 6;
+    const isT = dStr === todayStr;
+    const list = state.booksLoaded ? getBookProgressForDate(dStr) : [];
+    totalWeekRead += list.length;
+    doneWeekRead += list.filter((x) => x.trangThai === 'Đã hoàn thành').length;
+
+    return `
+      <td class="calendar-cell book-week-cell ${isW ? 'weekend-cell' : ''} ${isT ? 'today-col' : ''} ${state.booksLoaded && !list.length ? 'is-empty-bk' : ''}"
+          data-week-book-date="${dStr}" data-book-drop-date="${dStr}">
+        ${buildWeekBookCellInnerHtml(dStr)}
+      </td>
+    `;
+  }).join('');
+
+  const subText = !state.booksLoaded
+    ? 'Đang tải song song...'
+    : `${doneWeekRead}/${totalWeekRead} mốc hoàn thành`;
+
+  return `
+    <tr class="book-week-row">
+      <td class="group-name-cell book-week-group-cell">
+        <div class="bwg-title">📚 Đọc sách</div>
+        <span class="group-type-mini bwg-badge">Kho sách</span>
+        <div id="weekBookCountSub" class="bwg-sub">${subText}</div>
+      </td>
+      ${cellsHtml}
+    </tr>
+  `;
+}
+
+function bindCalendarBookCards(container) {
+  if (!container) return;
+
+  container.querySelectorAll('[data-cal-bp-id]').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTaskContextMenu();
+      const pr = (state.bookProgress || []).find((x) => x.maTienDo === card.dataset.calBpId);
+      if (pr && typeof openBookProgressModal === 'function') openBookProgressModal(pr, pr.maSach);
+    });
+
+    card.addEventListener('contextmenu', (e) => {
+      const pr = (state.bookProgress || []).find((x) => x.maTienDo === card.dataset.calBpId);
+      if (pr && typeof openBookProgressContextMenu === 'function') openBookProgressContextMenu(e, pr);
+    });
+
+    card.addEventListener('dragstart', (e) => {
+      closeTaskContextMenu();
+      draggedTaskId = null;
+      draggedBookProgressId = card.dataset.calBpId;
+      e.dataTransfer.setData('text/plain', 'BP:' + draggedBookProgressId);
+      e.dataTransfer.effectAllowed = 'move';
+      setTimeout(() => card.classList.add('is-dragging'), 0);
+    });
+
+    card.addEventListener('dragend', () => {
+      card.classList.remove('is-dragging');
+      draggedBookProgressId = null;
+      document.querySelectorAll('.book-drag-over, .drag-over').forEach((el) => {
+        el.classList.remove('book-drag-over', 'drag-over');
+      });
+    });
+  });
+
+  container.querySelectorAll('[data-add-book-progress-date]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTaskContextMenu();
+      if (typeof openBookProgressModal === 'function') {
+        openBookProgressModal(null, '', btn.dataset.addBookProgressDate);
+      }
+    });
+  });
+}
+
+function bindCalendarBookDropZones(container) {
+  if (!container) return;
+  container.querySelectorAll('[data-book-drop-date]').forEach((zone) => {
+    zone.addEventListener('dragover', (e) => {
+      if (!draggedBookProgressId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      zone.classList.add('book-drag-over');
+    });
+
+    zone.addEventListener('dragleave', (e) => {
+      if (!zone.contains(e.relatedTarget)) zone.classList.remove('book-drag-over');
+    });
+
+    zone.addEventListener('drop', (e) => {
+      const raw = e.dataTransfer.getData('text/plain') || '';
+      if (!draggedBookProgressId && !raw.startsWith('BP:')) return;
+      e.preventDefault();
+      zone.classList.remove('book-drag-over');
+
+      const bpId = draggedBookProgressId || raw.slice(3);
+      draggedBookProgressId = null;
+      if (bpId && typeof moveBookProgressToDate === 'function') {
+        moveBookProgressToDate(bpId, zone.dataset.bookDropDate);
+      }
+    });
+  });
+}
+
+function updateCalendarBookSlots() {
+  if (state.calendarMode === 'week') {
+    const tbody = document.getElementById('weekTableBody');
+    if (!tbody) return;
+    let total = 0, done = 0;
+    tbody.querySelectorAll('[data-week-book-date]').forEach((cell) => {
+      const dStr = cell.dataset.weekBookDate;
+      const list = typeof getBookProgressForDate === 'function' ? getBookProgressForDate(dStr) : [];
+      total += list.length;
+      done += list.filter((x) => x.trangThai === 'Đã hoàn thành').length;
+      cell.classList.toggle('is-empty-bk', state.booksLoaded && !list.length);
+      cell.innerHTML = buildWeekBookCellInnerHtml(dStr);
+      bindCalendarBookCards(cell);
+    });
+    const subEl = document.getElementById('weekBookCountSub');
+    if (subEl) subEl.textContent = `${done}/${total} mốc hoàn thành`;
+  } else {
+    const body = document.getElementById('monthGridBody');
+    if (!body) return;
+    body.querySelectorAll('[data-month-book-date]').forEach((slot) => {
+      const dStr = slot.dataset.monthBookDate;
+      slot.innerHTML = state.booksLoaded ? buildCalendarBookCardsHtml(dStr) : '';
+      bindCalendarBookCards(slot);
     });
   }
 }
@@ -285,9 +463,11 @@ function renderCalendarPage() {
   document.getElementById('weekCalendarWrapper').classList.toggle('hidden', !isWeek);
   document.getElementById('monthCalendarWrapper').classList.toggle('hidden', isWeek);
 
-  // Kích hoạt lazy load sự kiện chạy song song (không chặn render lịch)
   if (typeof triggerEventsLazyLoad === 'function' && !state.eventsLoaded) {
     triggerEventsLazyLoad(false);
+  }
+  if (typeof triggerBooksLazyLoad === 'function' && !state.booksLoaded) {
+    triggerBooksLazyLoad(false);
   }
 
   isWeek ? renderWeekView() : renderMonthView();
@@ -311,7 +491,6 @@ function renderWeekView() {
   const weekDates = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
   const weekDateStrSet = new Set(weekDates.map((d) => formatDateDMY(d)));
 
-  // Nạp ngầm dữ liệu Sức khoẻ cho năm của tuần đang xem nếu chưa nạp
   if (typeof ensureSleepYearLoaded === 'function') {
     const yearsToLoad = new Set(weekDates.map((d) => d.getFullYear()));
     if (weekDates.some((d) => d.getMonth() === 0 && d.getDate() === 1)) {
@@ -354,9 +533,10 @@ function renderWeekView() {
   const groups = getActiveGroupsSorted(), tbody = document.getElementById('weekTableBody');
   const eventRowHtml = buildEventWeekRowHtml(weekDates, todayStr);
   const healthRowHtml = buildHealthWeekRowHtml(weekDates, todayStr);
+  const bookRowHtml = buildBookWeekRowHtml(weekDates, todayStr);
 
   if (!groups.length) {
-    tbody.innerHTML = `${eventRowHtml}${healthRowHtml}<tr><td colspan="8" style="padding:32px;text-align:center;color:#64748b;">Chưa có Nhóm công việc nào đang bật. Hãy vào <strong>Cài đặt nhóm</strong>.</td></tr>`;
+    tbody.innerHTML = `${eventRowHtml}${healthRowHtml}${bookRowHtml}<tr><td colspan="8" style="padding:32px;text-align:center;color:#64748b;">Chưa có Nhóm công việc nào đang bật. Hãy vào <strong>Cài đặt nhóm</strong>.</td></tr>`;
   } else {
     const groupRowsHtml = groups.map((g) => `
       <tr>
@@ -372,10 +552,12 @@ function renderWeekView() {
         }).join('')}
       </tr>
     `).join('');
-    tbody.innerHTML = eventRowHtml + healthRowHtml + groupRowsHtml;
+    tbody.innerHTML = eventRowHtml + healthRowHtml + bookRowHtml + groupRowsHtml;
   }
 
   bindCalendarEventBoxes(tbody);
+  bindCalendarBookCards(tbody);
+  bindCalendarBookDropZones(tbody);
 
   tbody.querySelectorAll('[data-week-health-date]').forEach((cell) => {
     cell.addEventListener('click', (e) => {
@@ -409,11 +591,13 @@ function renderMonthView() {
     const eventInnerHtml = !state.eventsLoaded
       ? `<div class="event-shimmer-pill" style="height:20px;font-size:9.5px;">Đang tải...</div>`
       : (typeof buildCalendarEventBoxesHtml === 'function' ? buildCalendarEventBoxesHtml(dStr) : '');
+    const bookInnerHtml = state.booksLoaded ? buildCalendarBookCardsHtml(dStr) : '';
 
     cells.push(`
       <div class="month-cell calendar-cell ${cur.getMonth() !== m ? 'other-month' : ''} ${isW ? 'is-weekend' : ''} ${isT ? 'today-col' : ''}" data-drop-date="${dStr}">
         <div class="month-cell-header"><span>${pad2(cur.getDate())}/${pad2(cur.getMonth() + 1)}</span>${isT ? '<span class="today-pill-tag">Hôm nay</span>' : ''}</div>
         <div class="month-event-slot" data-month-event-date="${dStr}">${eventInnerHtml}</div>
+        <div class="month-book-slot" data-month-book-date="${dStr}">${bookInnerHtml}</div>
         <div class="task-list">${cards}</div>
         ${defG ? `<button type="button" class="cell-add-btn" data-add-group="${escapeHtml(defG)}" data-add-date="${dStr}">+ Tạo công việc</button>` : ''}
       </div>
@@ -423,6 +607,7 @@ function renderMonthView() {
   const body = document.getElementById('monthGridBody');
   body.innerHTML = cells.join('');
   bindCalendarEventBoxes(body);
+  bindCalendarBookCards(body);
   bindCalendarTaskEvents(body);
   bindCalendarDropZones(body);
 }
@@ -531,28 +716,50 @@ function setupTaskPageSearch() {
 }
 
 /* ==========================================================================
-   KÉO THẢ CÔNG VIỆC SANG NGÀY KHÁC / NHÓM KHÁC (DRAG & DROP)
+   KÉO THẢ CÔNG VIỆC SANG NGÀY KHÁC / NHÓM KHÁC (+ HỖ TRỢ ĐỌC SÁCH Ở LỊCH THÁNG)
    ========================================================================== */
-
-let draggedTaskId = null;
 
 function bindCalendarDropZones(container) {
   container.querySelectorAll('[data-drop-date]').forEach((zone) => {
+    const isMonthCell = !zone.dataset.dropGroup;
+
     zone.addEventListener('dragover', (e) => {
-      if (!draggedTaskId) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      zone.classList.add('drag-over');
+      if (draggedTaskId) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        zone.classList.add('drag-over');
+      } else if (draggedBookProgressId && isMonthCell) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        zone.classList.add('book-drag-over');
+      }
     });
 
     zone.addEventListener('dragleave', (e) => {
-      if (!zone.contains(e.relatedTarget)) zone.classList.remove('drag-over');
+      if (!zone.contains(e.relatedTarget)) {
+        zone.classList.remove('drag-over', 'book-drag-over');
+      }
     });
 
     zone.addEventListener('drop', (e) => {
+      const raw = e.dataTransfer.getData('text/plain') || '';
+      zone.classList.remove('drag-over', 'book-drag-over');
+
+      // Nếu đang kéo thẻ Tiến độ đọc sách thả vào ô ngày của Lịch tháng
+      if (draggedBookProgressId || raw.startsWith('BP:')) {
+        if (!isMonthCell) return;
+        e.preventDefault();
+        const bpId = draggedBookProgressId || raw.slice(3);
+        draggedBookProgressId = null;
+        if (bpId && typeof moveBookProgressToDate === 'function') {
+          moveBookProgressToDate(bpId, zone.dataset.dropDate);
+        }
+        return;
+      }
+
+      if (!draggedTaskId && !raw) return;
       e.preventDefault();
-      zone.classList.remove('drag-over');
-      const taskId = e.dataTransfer.getData('text/plain') || draggedTaskId;
+      const taskId = raw || draggedTaskId;
       draggedTaskId = null;
       if (!taskId) return;
 
@@ -683,6 +890,7 @@ function bindCalendarTaskEvents(c) {
 
     card.addEventListener('dragstart', (e) => {
       closeTaskContextMenu();
+      draggedBookProgressId = null;
       draggedTaskId = card.dataset.taskId;
       e.dataTransfer.setData('text/plain', draggedTaskId);
       e.dataTransfer.effectAllowed = 'move';
@@ -692,7 +900,7 @@ function bindCalendarTaskEvents(c) {
     card.addEventListener('dragend', () => {
       card.classList.remove('is-dragging');
       draggedTaskId = null;
-      document.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
+      document.querySelectorAll('.drag-over, .book-drag-over').forEach((el) => el.classList.remove('drag-over', 'book-drag-over'));
     });
   });
 
@@ -950,8 +1158,8 @@ function bindCalendarEvents() {
   document.getElementById('btnToday').addEventListener('click', () => { state.anchorDate = getVietnamNow(); renderCurrentPage(); });
   document.getElementById('btnRefreshData').addEventListener('click', async () => {
     const year = state.anchorDate.getFullYear();
-    // Tải lại sự kiện song song không chặn
     if (typeof triggerEventsLazyLoad === 'function') triggerEventsLazyLoad(true);
+    if (typeof triggerBooksLazyLoad === 'function') triggerBooksLazyLoad(true);
     const res = await callApi('getInitData', { year }, true, 'Đang đồng bộ dữ liệu...');
     if (res.success) {
       state.groups = res.groups || [];

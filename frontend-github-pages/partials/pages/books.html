@@ -1,0 +1,110 @@
+<section id="pageBooks" class="page-section hidden">
+  <!-- CHẾ ĐỘ 1: TỦ SÁCH & THỐNG KÊ TIMELINE -->
+  <div id="bookshelfView">
+    <div class="section-header">
+      <div>
+        <h2>Kho sách cá nhân</h2>
+        <p>Lưu giữ tủ sách, lập kế hoạch đọc và theo dõi tiến độ đọc sách mỗi ngày</p>
+      </div>
+      <div class="events-header-actions">
+        <button type="button" id="btnBooksRefresh" class="btn-health-refresh" title="Đồng bộ lại dữ liệu kho sách">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+          <span>Làm mới</span>
+        </button>
+        <button type="button" id="btnAddBook" class="btn-primary">+ Thêm sách mới</button>
+      </div>
+    </div>
+
+    <!-- KHỐI 2 TIMELINE THEO THÁNG (SỐ SÁCH ĐÃ ĐỌC & SỐ TIẾN ĐỘ HOÀN THÀNH) -->
+    <div class="panel-card books-analytics-card">
+      <div class="books-analytics-head">
+        <div>
+          <h3>Hành trình đọc sách theo tháng ✨</h3>
+          <p id="booksTimelineSubtitle">Thống kê số sách hoàn thành &amp; số phiên đọc đã hoàn thành qua 12 tháng</p>
+        </div>
+        <div class="filter-inline">
+          <label for="booksTimelineYearFilter">Kỳ hiển thị:</label>
+          <select id="booksTimelineYearFilter" class="clean-select"></select>
+        </div>
+      </div>
+
+      <div class="books-timelines-grid">
+        <div class="book-timeline-box book-tl-books">
+          <div class="btl-head">
+            <span class="btl-title">📚 Sách đã hoàn thành</span>
+            <span id="tlBooksTotalBadge" class="btl-total-pill pill-emerald">0 cuốn</span>
+          </div>
+          <div id="booksCompletedTimeline" class="btl-track-wrap"></div>
+        </div>
+
+        <div class="book-timeline-box book-tl-progress">
+          <div class="btl-head">
+            <span class="btl-title">🔥 Tiến độ đọc đã hoàn thành</span>
+            <span id="tlProgressTotalBadge" class="btl-total-pill pill-amber">0 tiến độ</span>
+          </div>
+          <div id="progressCompletedTimeline" class="btl-track-wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THANH TAB TRẠNG THÁI + TÌM KIẾM SÁCH -->
+    <div class="books-toolbar">
+      <div class="events-tabs-bar books-tabs-bar" role="tablist">
+        <button type="button" class="events-tab-btn active" data-books-tab="Đang đọc" role="tab">
+          <span>📖 Sách đang đọc</span>
+          <span id="tabCountReading" class="ev-tab-badge">0</span>
+        </button>
+        <button type="button" class="events-tab-btn" data-books-tab="Chưa đọc" role="tab">
+          <span>🔖 Sách chờ đọc</span>
+          <span id="tabCountUnread" class="ev-tab-badge">0</span>
+        </button>
+        <button type="button" class="events-tab-btn" data-books-tab="Đã đọc" role="tab">
+          <span>🏆 Sách đã đọc</span>
+          <span id="tabCountRead" class="ev-tab-badge">0</span>
+        </button>
+      </div>
+
+      <div class="events-search-box books-search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="booksSearchInput" placeholder="Tìm tên sách hoặc tác giả..." autocomplete="off" />
+      </div>
+    </div>
+
+    <!-- KỆ TỦ SÁCH -->
+    <div id="bookshelfContainer" class="bookshelf-sections"></div>
+  </div>
+
+  <!-- CHẾ ĐỘ 2: TRANG CHI TIẾT CUỐN SÁCH & TIMELINE TIẾN ĐỘ ĐỌC -->
+  <div id="bookDetailView" class="hidden">
+    <div class="book-detail-topbar">
+      <button type="button" id="btnBackToBookshelf" class="btn-back-shelf">
+        &larr; Quay lại Kho sách
+      </button>
+      <div class="book-detail-top-actions">
+        <button type="button" id="btnEditDetailBook" class="btn-health-refresh">✏️ Sửa thông tin sách</button>
+        <button type="button" id="btnDeleteDetailBook" class="btn-danger">Xoá sách</button>
+      </div>
+    </div>
+
+    <div id="bookDetailHero" class="book-detail-hero"></div>
+
+    <div class="panel-card book-detail-timeline-card">
+      <div class="panel-head">
+        <div>
+          <h3>Timeline kế hoạch &amp; tiến độ đọc sách</h3>
+          <p>Chuột phải vào từng mốc tiến độ để đổi nhanh trạng thái • Bấm vào mốc để chỉnh sửa chi tiết</p>
+        </div>
+        <button type="button" id="btnAddBookProgress" class="btn-primary">+ Thêm kế hoạch / tiến độ đọc</button>
+      </div>
+      <div id="bookProgressTimelineContainer" class="reading-timeline"></div>
+    </div>
+  </div>
+</section>

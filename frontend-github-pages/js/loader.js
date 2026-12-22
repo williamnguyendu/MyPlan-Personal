@@ -9,6 +9,7 @@ const PARTIAL_INCLUDES = [
   { id: 'slot-page-goals', url: 'frontend-github-pages/partials/pages/goals.html' },
   { id: 'slot-page-calendar', url: 'frontend-github-pages/partials/pages/calendar.html' },
   { id: 'slot-page-events', url: 'frontend-github-pages/partials/pages/events.html' },
+  { id: 'slot-page-books', url: 'frontend-github-pages/partials/pages/books.html' },
   { id: 'slot-page-health', url: 'frontend-github-pages/partials/pages/health.html' },
   { id: 'slot-page-stats', url: 'frontend-github-pages/partials/pages/stats.html' },
   { id: 'slot-page-groups', url: 'frontend-github-pages/partials/pages/groups.html' },
@@ -18,6 +19,8 @@ const PARTIAL_INCLUDES = [
     'frontend-github-pages/partials/modals/group-modal.html',
     'frontend-github-pages/partials/modals/health-modal.html',
     'frontend-github-pages/partials/modals/event-modal.html',
+    'frontend-github-pages/partials/modals/book-modal.html',
+    'frontend-github-pages/partials/modals/book-progress-modal.html',
     'frontend-github-pages/partials/modals/confirm-modal.html',
     'frontend-github-pages/partials/modals/welcome-modal.html',
     'frontend-github-pages/partials/modals/change-password-modal.html',
@@ -52,8 +55,10 @@ async function initAppPartials() {
     window.dispatchEvent(new CustomEvent('app-partials-ready'));
   } catch (err) {
     console.error('Lỗi nạp giao diện:', err);
-    document.body.innerHTML = `<div style="padding:32px;font-family:sans-serif;color:#b91c1c;">
-      Không thể tải giao diện. Hãy chạy bằng <strong>Live Preview (port 3000)</strong> trên local hoặc truy cập qua <strong>GitHub Pages</strong>.
+    document.body.innerHTML = `<div style="padding:32px;font-family:sans-serif;color:#b91c1c;line-height:1.6;">
+      <strong>Không thể tải giao diện.</strong><br/>
+      Chi tiết lỗi: <code>${err.message}</code><br/>
+      Hãy kiểm tra lại đường dẫn file trên hoặc đảm bảo đang mở từ <code>index.html</code> ở thư mục gốc.
     </div>`;
   }
 }

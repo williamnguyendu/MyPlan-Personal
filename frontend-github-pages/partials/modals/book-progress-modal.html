@@ -1,0 +1,51 @@
+<!-- POPUP THÊM / SỬA TIẾN ĐỘ & KẾ HOẠCH ĐỌC SÁCH -->
+<div id="bookProgressModal" class="modal-backdrop hidden">
+  <div class="modal-card modal-event">
+    <div class="modal-header health-modal-header">
+      <div>
+        <h3 id="bookProgressModalTitle">Thêm kế hoạch đọc sách</h3>
+        <span id="bookProgressBookTag" class="health-date-pill">📚 Tên sách</span>
+      </div>
+      <button type="button" id="btnCloseBookProgressModal" class="btn-health-close" aria-label="Đóng popup" title="Đóng">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <form id="bookProgressForm" class="modal-body">
+      <input type="hidden" id="bpCode" />
+      <input type="hidden" id="bpBookId" />
+
+      <div id="bpBookSelectGroup" class="form-group hidden">
+        <label for="bpBookSelect">Chọn sách (Đang đọc / Chưa đọc) <span class="req">*</span></label>
+        <select id="bpBookSelect" class="bp-book-select"></select>
+      </div>
+
+      <div class="form-group">
+        <label for="bpDate">Ngày thực hiện <span class="req">*</span></label>
+        <input type="date" id="bpDate" required />
+      </div>
+
+      <div class="form-group">
+        <label for="bpDesc">Mô tả kế hoạch / Nội dung đọc <span class="req">*</span></label>
+        <textarea id="bpDesc" rows="4" placeholder="VD: Đọc Chương 1–3 (trang 1 đến 65), ghi chú ý chính..." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Trạng thái đọc <span class="req">*</span></label>
+        <div id="bpStatusButtonsGroup" class="status-selector-vertical"></div>
+        <small id="bpStatusRuleHint" class="hint-text"></small>
+      </div>
+
+      <div id="bpModalError" class="error-banner hidden"></div>
+
+      <div class="modal-footer health-modal-footer">
+        <button type="button" id="btnDeleteBookProgress" class="btn-danger hidden" style="margin-right:auto;">Xoá tiến độ</button>
+        <button type="button" id="btnCancelBookProgress" class="btn-health-cancel">Huỷ</button>
+        <button type="submit" id="btnSaveBookProgress" class="btn-health-save">Lưu tiến độ</button>
+      </div>
+    </form>
+  </div>
+</div>

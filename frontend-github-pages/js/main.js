@@ -1,7 +1,8 @@
 async function switchPage(page) {
   state.activePage = page;
+  if (page === 'books') state.selectedBookId = null;
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
-  ['goals', 'calendar', 'events', 'health', 'stats', 'groups'].forEach((p) => {
+  ['goals', 'calendar', 'events', 'books', 'health', 'stats', 'groups'].forEach((p) => {
     const el = document.getElementById('page' + p.charAt(0).toUpperCase() + p.slice(1));
     if (el) el.classList.toggle('hidden', page !== p);
   });
@@ -17,6 +18,8 @@ async function renderCurrentPage() {
     renderCalendarPage();
   } else if (state.activePage === 'events') {
     renderEventsPage();
+  } else if (state.activePage === 'books') {
+    renderBooksPage();
   } else if (state.activePage === 'health') {
     await renderHealthPage();
   } else if (state.activePage === 'stats') {
@@ -62,6 +65,7 @@ async function initMyPlanApp() {
   bindGoalEvents();
   bindCalendarEvents();
   bindEventEvents();
+  bindBookEvents();
   bindHealthEvents();
   bindStatsEvents();
   bindGroupEvents();
@@ -70,8 +74,9 @@ async function initMyPlanApp() {
   window.addEventListener('session-expired', showLoginScreen);
 
   if (localStorage.getItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN)) {
-    // Kích hoạt lazy load sự kiện chạy song song ngay lập tức với getInitData
+    // Kích hoạt lazy load song song cho Sự kiện & Kho sách ngay khi khởi động
     if (typeof triggerEventsLazyLoad === 'function') triggerEventsLazyLoad(false);
+    if (typeof triggerBooksLazyLoad === 'function') triggerBooksLazyLoad(false);
 
     const res = await callApi('getInitData', { year: getVietnamNow().getFullYear() }, true, 'Đang tải kế hoạch năm hiện tại...');
     if (res && res.success) {

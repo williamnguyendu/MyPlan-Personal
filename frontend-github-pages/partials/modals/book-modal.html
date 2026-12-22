@@ -1,0 +1,77 @@
+<!-- POPUP THÊM / SỬA SÁCH + CÔNG CỤ CROP ẢNH BÌA -->
+<div id="bookModal" class="modal-backdrop hidden">
+  <div class="modal-card modal-book-wide">
+    <div class="modal-header health-modal-header">
+      <div>
+        <h3 id="bookModalTitle">Thêm sách mới</h3>
+        <span id="bookCodeBadge" class="health-date-pill">MS-</span>
+      </div>
+      <button type="button" id="btnCloseBookModal" class="btn-health-close" aria-label="Đóng popup" title="Đóng">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <form id="bookForm" class="modal-body">
+      <input type="hidden" id="bookCode" />
+
+      <div class="book-modal-grid">
+        <!-- Cột trái: Ảnh bìa & công cụ Crop ảnh -->
+        <div class="book-cover-editor">
+          <label class="bce-label">Ảnh bìa sách (Tỉ lệ 2:3 • Kéo để căn chỉnh)</label>
+          <div class="cropper-stage-wrap">
+            <canvas id="bookCropCanvas" width="220" height="330" class="book-crop-canvas"></canvas>
+            <div id="bookCoverPlaceholder" class="book-cover-empty-overlay">
+              <span>📚</span>
+              <small>Chưa có ảnh bìa</small>
+            </div>
+          </div>
+
+          <div id="bookCropControls" class="cropper-controls hidden">
+            <div class="crop-zoom-row">
+              <span>Thu phóng</span>
+              <input type="range" id="bookCropZoom" min="1" max="3" step="0.02" value="1" />
+            </div>
+            <small class="crop-tip">Giữ và kéo trực tiếp trên ảnh để chọn vùng cắt đẹp nhất</small>
+          </div>
+
+          <input type="file" id="bookImageFileInput" accept="image/*" class="hidden" />
+          <div class="crop-action-btns">
+            <button type="button" id="btnChooseBookImage" class="btn-health-refresh">📷 Chọn / Thay ảnh</button>
+            <button type="button" id="btnRemoveBookImage" class="btn-health-cancel hidden">Xoá ảnh</button>
+          </div>
+        </div>
+
+        <!-- Cột phải: Thông tin sách -->
+        <div class="book-info-fields">
+          <div class="form-group">
+            <label for="bookTitleInput">Tên sách <span class="req">*</span></label>
+            <input type="text" id="bookTitleInput" class="input-hero-title" placeholder="Nhập tên cuốn sách..." required />
+          </div>
+
+          <div class="form-group">
+            <label for="bookAuthorInput">Tác giả</label>
+            <input type="text" id="bookAuthorInput" placeholder="VD: James Clear, Nguyễn Nhật Ánh..." />
+          </div>
+
+          <div class="book-auto-note">
+            <strong>💡 Tự động cập nhật thông minh:</strong>
+            <p>
+              Trạng thái đọc (<em>Chưa đọc / Đang đọc / Đã đọc</em>), <em>Ngày bắt đầu</em> và <em>Ngày hoàn thành</em> sẽ tự động tính toán từ các mốc <strong>Tiến độ đọc</strong> bên trong sách.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div id="bookModalError" class="error-banner hidden"></div>
+
+      <div class="modal-footer health-modal-footer">
+        <button type="button" id="btnDeleteBookInModal" class="btn-danger hidden" style="margin-right:auto;">Xoá sách</button>
+        <button type="button" id="btnCancelBook" class="btn-health-cancel">Huỷ</button>
+        <button type="submit" id="btnSaveBook" class="btn-health-save">Lưu sách</button>
+      </div>
+    </form>
+  </div>
+</div>

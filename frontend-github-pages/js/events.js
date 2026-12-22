@@ -5,6 +5,7 @@
 state.events = state.events || [];
 state.eventsLoaded = false;
 state.eventsLoading = false;
+state.eventsLoadError = '';
 state.eventsActiveTab = 'years'; // 'years' | 'recurring'
 state.eventsPage = 1;
 state.eventsSearchQuery = '';
@@ -40,16 +41,19 @@ function triggerEventsLazyLoad(forceReload = false) {
   if (eventsLoadPromise && !forceReload) return eventsLoadPromise;
 
   state.eventsLoading = true;
-  if (state.activePage === 'events') renderEventsPage();
-
+  state.eventsLoadError = '';
   setSyncStatus(1);
+
   eventsLoadPromise = callApi('getEvents', {}, false)
     .then((res) => {
       if (res && res.success) {
         state.events = res.events || [];
         state.eventsLoaded = true;
+        state.eventsLoadError = '';
+        return true;
       }
-      return Boolean(res && res.success);
+      state.eventsLoadError = (res && res.message) || 'Không thể tải danh sách Sự kiện.';
+      return false;
     })
     .finally(() => {
       state.eventsLoading = false;
@@ -62,6 +66,10 @@ function triggerEventsLazyLoad(forceReload = false) {
         renderEventsPage();
       }
     });
+
+  if (state.activePage === 'events' && !state.eventsLoaded) {
+    renderEventsPage();
+  }
 
   return eventsLoadPromise;
 }
@@ -129,7 +137,6 @@ function updateEventsTabUI() {
     btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
   });
 
-  // Ẩn/hiện lựa chọn "Một lần" trong bộ lọc tần suất tuỳ theo tab đang chọn
   const repSelect = document.getElementById('eventsRepeatFilter');
   if (repSelect) {
     const onceOpt = repSelect.querySelector('option[value="Một lần"]');
@@ -175,6 +182,18 @@ function renderEventsPage() {
   updateEventsTabUI();
 
   if (!state.eventsLoaded) {
+    pagEl.classList.add('hidden');
+
+    if (state.eventsLoadError) {
+      container.innerHTML = `
+        <div class="events-empty-card">
+          <p>${escapeHtml(state.eventsLoadError)}</p>
+          <button type="button" class="btn-primary" style="margin-top:12px;" onclick="triggerEventsLazyLoad(true)">Thử tải lại</button>
+        </div>
+      `;
+      return;
+    }
+
     container.innerHTML = `
       <div class="event-page-skeleton">
         <div class="event-skel-bar" style="width:32%;height:22px;"></div>
@@ -183,8 +202,7 @@ function renderEventsPage() {
         <div class="event-skel-bar" style="width:94%;"></div>
       </div>
     `;
-    pagEl.classList.add('hidden');
-    triggerEventsLazyLoad(false);
+    if (!state.eventsLoading) triggerEventsLazyLoad(false);
     return;
   }
 
@@ -358,7 +376,6 @@ function renderRecurringEventsTab(filtered, container, pagEl) {
   const showYearly = repFilter === 'ALL' || repFilter === 'Hằng năm';
   const showMonthly = repFilter === 'ALL' || repFilter === 'Hằng tháng';
 
-  // Sắp xếp Hằng năm theo Tháng -> Ngày -> Năm bắt đầu
   const yearlyList = filtered
     .filter((ev) => ev.lapLai === 'Hằng năm')
     .sort((a, b) => {
@@ -367,7 +384,6 @@ function renderRecurringEventsTab(filtered, container, pagEl) {
       return pa.m - pb.m || pa.d - pb.d || pa.y - pb.y || a.tenSuKien.localeCompare(b.tenSuKien, 'vi');
     });
 
-  // Sắp xếp Hằng tháng theo Ngày trong tháng -> Năm -> Tháng
   const monthlyList = filtered
     .filter((ev) => ev.lapLai === 'Hằng tháng')
     .sort((a, b) => {
