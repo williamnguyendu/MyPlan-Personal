@@ -1,0 +1,416 @@
+/* ==========================================================================
+   THƯ VIỆN KHOÁ HỌC SỐ: TIMELINE THÁNG, THẺ KHOÁ HỌC 16:9, CHI TIẾT & LỊCH
+   ========================================================================== */
+
+/* 1. HAI TIMELINE THEO THÁNG Ở ĐẦU TRANG */
+.courses-analytics-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f5f7ff 100%);
+  border: 1px solid #e0e7ff;
+  border-radius: 18px;
+}
+
+.course-tl-courses { border-top: 3.5px solid #6366f1; }
+.course-tl-progress { border-top: 3.5px solid #0ea5e9; }
+
+.pill-indigo { background: #e0e7ff; color: #3730a3; }
+.pill-cyan { background: #e0f2fe; color: #075985; }
+
+.btl-fill-indigo { background: linear-gradient(180deg, #818cf8 0%, #4f46e5 100%); }
+.btl-fill-cyan { background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); }
+
+.btl-month-col.has-val .btl-node.node-indigo { background: #6366f1; box-shadow: 0 0 0 2px #c7d2fe; }
+.btl-month-col.has-val .btl-node.node-cyan { background: #0ea5e9; box-shadow: 0 0 0 2px #bae6fd; }
+
+/* 2. NHÓM NĂM & LƯỚI THƯ VIỆN KHOÁ HỌC SỐ */
+.courses-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.course-year-group {
+  background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 18px 20px 22px;
+  box-shadow: 0 10px 28px -12px rgba(79, 70, 229, 0.12);
+}
+
+.course-year-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid #eef2ff;
+}
+.course-year-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: #3730a3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.course-year-count {
+  font-size: 12px;
+  font-weight: 800;
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+  padding: 3px 11px;
+  border-radius: 999px;
+}
+
+.courses-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
+  gap: 20px;
+}
+
+/* THẺ KHOÁ HỌC SỐ HIỆN ĐẠI */
+.course-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.08);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.course-card:hover {
+  transform: translateY(-5px);
+  border-color: #a5b4fc;
+  box-shadow: 0 16px 28px -10px rgba(79, 70, 229, 0.24);
+}
+
+.course-cover-16-9 {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #06b6d4 100%);
+}
+.course-cover-16-9 img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+.course-card:hover .course-cover-16-9 img {
+  transform: scale(1.04);
+}
+
+.course-fallback-cover {
+  width: 100%;
+  height: 100%;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #fff;
+  position: relative;
+}
+.course-fallback-cover::before {
+  content: '🎓';
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font-size: 46px;
+  opacity: 0.18;
+  pointer-events: none;
+}
+.cfc-badge {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(4px);
+}
+.cfc-title {
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
+  padding-right: 28px;
+}
+
+.course-status-pill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.2);
+}
+.csp-waiting { background: rgba(241, 245, 249, 0.96); color: #334155; }
+.csp-learning { background: rgba(224, 231, 255, 0.96); color: #3730a3; }
+.csp-done { background: rgba(209, 250, 229, 0.96); color: #065f46; }
+
+.course-quick-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  display: flex;
+  gap: 5px;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.course-card:hover .course-quick-actions { opacity: 1; }
+
+.course-card-body {
+  padding: 14px 16px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.course-card-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.course-card-desc {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 36px;
+}
+
+.course-card-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.course-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.course-progress-track {
+  width: 100%;
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.course-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #6366f1 0%, #0ea5e9 100%);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+.course-card-dates {
+  font-size: 11px;
+  font-weight: 700;
+  color: #4f46e5;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* 3. TRANG CHI TIẾT KHOÁ HỌC */
+.course-detail-hero {
+  background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%);
+  border: 1px solid #c7d2fe;
+  border-radius: 20px;
+  padding: 22px 24px;
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-card);
+}
+
+.cdh-cover-wrap {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 12px 26px -8px rgba(49, 46, 129, 0.28);
+}
+
+.cdh-desc {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.course-reading-timeline::before {
+  background: linear-gradient(180deg, #6366f1 0%, #0ea5e9 100%);
+}
+
+/* 4. MODAL KHOÁ HỌC & CROP ẢNH 16:9 */
+.modal-card.modal-course-wide {
+  max-width: 780px;
+  width: 100%;
+}
+.course-modal-grid {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+.course-cover-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.course-cropper-stage-wrap {
+  position: relative;
+  width: 288px;
+  height: 162px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px dashed #818cf8;
+  background: #f1f5f9;
+  box-shadow: inset 0 0 18px rgba(15, 23, 42, 0.06);
+}
+.course-crop-canvas {
+  width: 288px;
+  height: 162px;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+.course-crop-canvas:active { cursor: grabbing; }
+
+.course-auto-note {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #3730a3;
+}
+
+/* 5. DÒNG KHOÁ HỌC TRÊN LỊCH CÔNG VIỆC (TUẦN & THÁNG - KÉO THẢ & THÊM MỚI) */
+.course-week-row td {
+  border-bottom: 2px solid #c7d2fe !important;
+}
+.course-week-group-cell {
+  background: linear-gradient(180deg, #eef2ff 0%, #f5f3ff 100%) !important;
+}
+.cwg-title { font-size: 13.5px; font-weight: 800; color: #4338ca; }
+.cwg-badge { background: #e0e7ff; color: #3730a3; border: 1px solid #a5b4fc; }
+.cwg-sub { font-size: 11px; font-weight: 600; color: #4338ca; margin-top: 6px; }
+
+.course-week-cell {
+  min-height: 70px !important;
+  background-color: #fafaff;
+  padding: 7px !important;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.course-week-cell:hover { background-color: #eef2ff !important; }
+
+.course-week-cell.course-drag-over,
+.month-cell.course-drag-over {
+  background-color: #e0e7ff !important;
+  box-shadow: inset 0 0 0 2px #6366f1 !important;
+}
+
+.cal-course-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  border-left-width: 3.5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.38;
+  cursor: grab;
+  word-break: break-word;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+.cal-course-card:active { cursor: grabbing; }
+.cal-course-card.is-dragging { opacity: 0.45; }
+.cal-course-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px -4px rgba(15, 23, 42, 0.14);
+}
+.cal-course-card.status-todo { background: #f8fafc; border-color: #cbd5e1; border-left-color: #64748b; color: #334155; }
+.cal-course-card.status-doing { background: #fffbeb; border-color: #fde68a; border-left-color: #f59e0b; color: #92400e; }
+.cal-course-card.status-done { background: #eef2ff; border-color: #c7d2fe; border-left-color: #4f46e5; color: #312e81; }
+
+.cal-course-name-tag {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #4338ca;
+  margin-bottom: 2px;
+}
+
+.course-week-add-btn {
+  margin-top: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px dashed #818cf8;
+  background: rgba(238, 242, 255, 0.88);
+  color: #4338ca;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+.course-week-cell:hover .course-week-add-btn,
+.course-week-cell.is-empty-cs .course-week-add-btn {
+  opacity: 0.88;
+}
+.course-week-add-btn:hover {
+  opacity: 1 !important;
+  background: #e0e7ff;
+}
+
+.month-course-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.month-course-slot:empty { display: none; }
+
+@media (max-width: 960px) {
+  .course-detail-hero { grid-template-columns: 1fr; }
+  .course-modal-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .course-week-add-btn { opacity: 1 !important; }
+  .course-quick-actions { opacity: 1 !important; }
+}

@@ -1,0 +1,110 @@
+<section id="pageCourses" class="page-section hidden">
+  <!-- CHẾ ĐỘ 1: THƯ VIỆN KHOÁ HỌC SỐ & THỐNG KÊ TIMELINE -->
+  <div id="courseLibraryView">
+    <div class="section-header">
+      <div>
+        <h2>Thư viện khoá học số</h2>
+        <p>Quản lý lộ trình học tập, ghi nhận tiến độ từng buổi học và đồng bộ trực tiếp lên Lịch công việc</p>
+      </div>
+      <div class="events-header-actions">
+        <button type="button" id="btnCoursesRefresh" class="btn-health-refresh" title="Đồng bộ lại danh sách khoá học">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+          <span>Làm mới</span>
+        </button>
+        <button type="button" id="btnAddCourse" class="btn-primary">+ Thêm khoá học</button>
+      </div>
+    </div>
+
+    <!-- KHỐI 2 TIMELINE THEO THÁNG (SỐ KHOÁ ĐÃ HỌC & SỐ TIẾN ĐỘ HOÀN THÀNH) -->
+    <div class="panel-card courses-analytics-card">
+      <div class="books-analytics-head">
+        <div>
+          <h3>Hành trình học tập theo tháng 🎓</h3>
+          <p id="coursesTimelineSubtitle">Thống kê số khoá học hoàn thành &amp; số buổi học đã hoàn thành qua 12 tháng</p>
+        </div>
+        <div class="filter-inline">
+          <label for="coursesTimelineYearFilter">Kỳ hiển thị:</label>
+          <select id="coursesTimelineYearFilter" class="clean-select"></select>
+        </div>
+      </div>
+
+      <div class="books-timelines-grid">
+        <div class="book-timeline-box course-tl-courses">
+          <div class="btl-head">
+            <span class="btl-title">🎓 Khoá học đã hoàn thành</span>
+            <span id="tlCoursesTotalBadge" class="btl-total-pill pill-indigo">0 khoá</span>
+          </div>
+          <div id="coursesCompletedTimeline" class="btl-track-wrap"></div>
+        </div>
+
+        <div class="book-timeline-box course-tl-progress">
+          <div class="btl-head">
+            <span class="btl-title">⚡ Tiến độ học đã hoàn thành</span>
+            <span id="tlCourseProgressTotalBadge" class="btl-total-pill pill-cyan">0 tiến độ</span>
+          </div>
+          <div id="courseProgressCompletedTimeline" class="btl-track-wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THANH TAB TRẠNG THÁI + TÌM KIẾM KHOÁ HỌC -->
+    <div class="books-toolbar">
+      <div class="events-tabs-bar books-tabs-bar" role="tablist">
+        <button type="button" class="events-tab-btn active" data-courses-tab="Đang học" role="tab">
+          <span>🚀 Khoá đang học</span>
+          <span id="tabCountCourseLearning" class="ev-tab-badge">0</span>
+        </button>
+        <button type="button" class="events-tab-btn" data-courses-tab="Chưa học" role="tab">
+          <span>🗂️ Khoá chờ học</span>
+          <span id="tabCountCourseWaiting" class="ev-tab-badge">0</span>
+        </button>
+        <button type="button" class="events-tab-btn" data-courses-tab="Đã học" role="tab">
+          <span>🏅 Khoá đã học</span>
+          <span id="tabCountCourseDone" class="ev-tab-badge">0</span>
+        </button>
+      </div>
+
+      <div class="events-search-box books-search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="coursesSearchInput" placeholder="Tìm tên khoá học hoặc mô tả..." autocomplete="off" />
+      </div>
+    </div>
+
+    <!-- LƯỚI THƯ VIỆN KHOÁ HỌC SỐ -->
+    <div id="courseLibraryContainer" class="courses-sections"></div>
+  </div>
+
+  <!-- CHẾ ĐỘ 2: TRANG CHI TIẾT KHOÁ HỌC & TIMELINE TIẾN ĐỘ HỌC -->
+  <div id="courseDetailView" class="hidden">
+    <div class="book-detail-topbar">
+      <button type="button" id="btnBackToCourseLibrary" class="btn-back-shelf">
+        &larr; Quay lại Thư viện khoá học
+      </button>
+      <div class="book-detail-top-actions">
+        <button type="button" id="btnEditDetailCourse" class="btn-health-refresh">✏️ Sửa khoá học</button>
+        <button type="button" id="btnDeleteDetailCourse" class="btn-danger">Xoá khoá học</button>
+      </div>
+    </div>
+
+    <div id="courseDetailHero" class="course-detail-hero"></div>
+
+    <div class="panel-card book-detail-timeline-card">
+      <div class="panel-head">
+        <div>
+          <h3>Timeline kế hoạch &amp; tiến độ học tập</h3>
+          <p>Chuột phải vào từng mốc tiến độ để đổi nhanh trạng thái • Bấm vào mốc để chỉnh sửa chi tiết</p>
+        </div>
+        <button type="button" id="btnAddCourseProgress" class="btn-primary">+ Thêm kế hoạch / tiến độ học</button>
+      </div>
+      <div id="courseProgressTimelineContainer" class="reading-timeline course-reading-timeline"></div>
+    </div>
+  </div>
+</section>

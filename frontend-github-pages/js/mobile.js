@@ -1,18 +1,104 @@
 /**
  * MY PLAN - MOBILE ENHANCEMENTS (Độc lập với code Desktop)
+ * - Bottom bar 5 mục + Floating menu "Khác" (Sự kiện, Sức khoẻ, Thống kê, Cài đặt nhóm)
  * - Tự động chuyển trang Thống kê thành Slide kèm dots điều hướng
  * - Tự động cuộn ưu tiên tới cột Ngày hiện tại (Lịch tuần) & Tháng hiện tại (Mục tiêu năm)
  */
 
 (function () {
   const MOBILE_BREAKPOINT = 768;
+  const MORE_PAGES = ['events', 'health', 'stats', 'groups'];
 
   function isMobileView() {
     return window.innerWidth <= MOBILE_BREAKPOINT;
   }
 
   /**
-   * 1. Tự động cuộn bảng Lịch tuần / Mục tiêu năm vào đúng cột Hôm nay / Tháng này
+   * 1. Đồng bộ trạng thái active cho nút "Khác" & các mục trong Floating Menu
+   */
+  function syncMobileMoreNavState(activePage) {
+    const moreBtn = document.getElementById('btnMobileMoreNav');
+    if (moreBtn) {
+      moreBtn.classList.toggle('active', MORE_PAGES.includes(activePage));
+    }
+
+    document.querySelectorAll('#mobileMoreMenu .mobile-more-item').forEach((item) => {
+      item.classList.toggle('active', item.dataset.page === activePage);
+    });
+  }
+
+  window.syncMobileMoreNavState = syncMobileMoreNavState;
+
+  function closeMobileMoreMenu() {
+    const menu = document.getElementById('mobileMoreMenu');
+    const backdrop = document.getElementById('mobileMoreBackdrop');
+    const moreBtn = document.getElementById('btnMobileMoreNav');
+
+    menu?.classList.add('hidden');
+    backdrop?.classList.add('hidden');
+    if (moreBtn) {
+      moreBtn.classList.remove('is-open');
+      moreBtn.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function openMobileMoreMenu() {
+    const menu = document.getElementById('mobileMoreMenu');
+    const backdrop = document.getElementById('mobileMoreBackdrop');
+    const moreBtn = document.getElementById('btnMobileMoreNav');
+    if (!menu || !backdrop) return;
+
+    menu.classList.remove('hidden');
+    backdrop.classList.remove('hidden');
+    if (moreBtn) {
+      moreBtn.classList.add('is-open');
+      moreBtn.setAttribute('aria-expanded', 'true');
+    }
+  }
+
+  function setupMobileMoreMenu() {
+    const moreBtn = document.getElementById('btnMobileMoreNav');
+    const menu = document.getElementById('mobileMoreMenu');
+    const backdrop = document.getElementById('mobileMoreBackdrop');
+    if (!moreBtn || !menu || !backdrop) return;
+
+    moreBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (menu.classList.contains('hidden')) {
+        openMobileMoreMenu();
+      } else {
+        closeMobileMoreMenu();
+      }
+    });
+
+    backdrop.addEventListener('click', closeMobileMoreMenu);
+
+    menu.querySelectorAll('.mobile-more-item').forEach((item) => {
+      item.addEventListener('click', () => {
+        const page = item.dataset.page;
+        closeMobileMoreMenu();
+        if (page && typeof switchPage === 'function') {
+          switchPage(page);
+        }
+        if (page === 'stats') {
+          setTimeout(setupStatsMobileSlider, 120);
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeMobileMoreMenu();
+    });
+
+    document.getElementById('brandHome')?.addEventListener('click', closeMobileMoreMenu);
+
+    // Đồng bộ ngay trạng thái hiện tại
+    syncMobileMoreNavState(typeof state !== 'undefined' ? state.activePage : 'calendar');
+  }
+
+  /**
+   * 2. Tự động cuộn bảng Lịch tuần / Mục tiêu năm vào đúng cột Hôm nay / Tháng này
    */
   function scrollToCurrentColumn(wrapperSelector) {
     if (!isMobileView()) return;
@@ -29,7 +115,7 @@
   }
 
   /**
-   * 2. Chuyển các .panel-card trong #pageStats thành Slide Carousel kèm chấm chỉ báo
+   * 3. Chuyển các .panel-card trong #pageStats thành Slide Carousel kèm chấm chỉ báo
    */
   function setupStatsMobileSlider() {
     const pageStats = document.getElementById('pageStats');
@@ -88,7 +174,7 @@
   }
 
   /**
-   * 3. Lắng nghe render bảng để tự động cuộn ưu tiên Ngày/Tháng hiện tại
+   * 4. Lắng nghe render bảng để tự động cuộn ưu tiên Ngày/Tháng hiện tại
    */
   function observeTableRenders() {
     const weekHead = document.getElementById('weekTableHead');
@@ -110,11 +196,13 @@
     if (window.__MYPLAN_MOBILE_INITIALIZED__) return;
     window.__MYPLAN_MOBILE_INITIALIZED__ = true;
 
+    setupMobileMoreMenu();
     setupStatsMobileSlider();
     observeTableRenders();
 
     document.querySelectorAll('.nav-item').forEach((btn) => {
       btn.addEventListener('click', () => {
+        closeMobileMoreMenu();
         const page = btn.dataset.page;
         if (page === 'calendar') {
           setTimeout(() => scrollToCurrentColumn('#weekCalendarWrapper'), 180);
@@ -127,6 +215,7 @@
     });
 
     window.addEventListener('resize', () => {
+      if (!isMobileView()) closeMobileMoreMenu();
       setupStatsMobileSlider();
     });
   }

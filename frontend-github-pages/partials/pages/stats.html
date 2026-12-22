@@ -3,7 +3,7 @@
           <div class="section-header">
             <div>
               <h2>Thống kê mật độ công việc</h2>
-              <p>Phân tích khối lượng công việc theo ngày, xu hướng 12 tháng, tiến độ mục tiêu năm và tỷ trọng Loại công việc</p>
+              <p>Phân tích khối lượng công việc theo ngày, xu hướng 12 tháng, tiến độ mục tiêu năm, tỷ trọng Loại công việc và hành trình phát triển bản thân</p>
             </div>
             <div class="year-selector">
               <button id="btnPrevYear" class="btn-nav">&larr;</button>
@@ -120,5 +120,40 @@
                 </div>
               </div>
             </div>
+          </div>
+
+          <!-- HÀNH TRÌNH PHÁT TRIỂN BẢN THÂN (KHO SÁCH + KHOÁ HỌC) -->
+          <div class="panel-card growth-stats-card">
+            <div class="panel-head">
+              <div>
+                <h3>Hành trình phát triển bản thân (<span id="growthStatsYearText"></span>)</h3>
+                <p id="growthStatsSubtitle">Tổng hợp tiến độ đọc sách &amp; khoá học đã hoàn thành cùng tiến độ từng cuốn / từng khoá</p>
+              </div>
+              <div class="panel-head-controls">
+                <div class="growth-mode-switch" role="group" aria-label="Chọn kiểu hiển thị biểu đồ">
+                  <button type="button" class="growth-mode-btn active" data-growth-mode="day">Theo ngày</button>
+                  <button type="button" class="growth-mode-btn" data-growth-mode="month">Theo tháng</button>
+                </div>
+                <div id="growthDayLegend" class="heatmap-legend">
+                  <span>Ít</span>
+                  <i class="hm-box gm-0"></i>
+                  <i class="hm-box gm-1"></i>
+                  <i class="hm-box gm-2"></i>
+                  <i class="hm-box gm-3"></i>
+                  <i class="hm-box gm-4"></i>
+                  <span>Nhiều</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="growthKpiContainer" class="growth-kpi-grid"></div>
+            <div id="growthStatusNotice" class="hidden"></div>
+
+            <div class="growth-chart-section">
+              <div id="growthChartLegendBar" class="growth-chart-legend"></div>
+              <div id="growthChartContainer" class="heatmap-scroll"></div>
+            </div>
+
+            <div id="growthProgressListContainer" class="growth-items-grid"></div>
           </div>
         </section>

@@ -1,4 +1,7 @@
 state.expandedGoalStatsKey = state.expandedGoalStatsKey || null;
+state.growthChartMode = state.growthChartMode || 'day'; // 'day' | 'month'
+
+let growthAwaitPromise = null;
 
 function initPieMonthOptions() {
   const sel = document.getElementById('pieMonthSelect');
@@ -23,18 +26,33 @@ function getHeatmapCellStyle(val, maxVal) {
   return `background-color:hsl(214, 88%, ${light}%);color:${light < 55 ? '#ffffff' : '#0f172a'};font-weight:700;`;
 }
 
+function getGrowthHeatmapCellStyle(val, maxVal) {
+  if (!val || !maxVal) return 'background-color:#ffffff;color:#94a3b8;';
+  const light = Math.round(90 - (val / maxVal) * 58);
+  return `background-color:hsl(162, 74%, ${light}%);color:${light < 56 ? '#ffffff' : '#064e3b'};font-weight:700;`;
+}
+
+function toGrowthDmyTs(dmy) {
+  const p = parseTaskDMY(dmy);
+  return p ? new Date(p.y, p.m - 1, p.d).getTime() : 0;
+}
+
 function renderStatsPage() {
   const y = state.heatmapYear;
   document.getElementById('heatmapYearLabel').textContent = y;
   document.getElementById('lineChartYearText').textContent = `Năm ${y}`;
   document.getElementById('groupHeatmapYearText').textContent = `Năm ${y}`;
   document.getElementById('goalStatsYearText').textContent = `Năm ${y}`;
+  const growthYearEl = document.getElementById('growthStatsYearText');
+  if (growthYearEl) growthYearEl.textContent = `Năm ${y}`;
+
   populateGroupFilterSelects();
   renderDayMonthHeatmap(y);
   renderMonthlyLineChart(y);
   renderGroupMonthHeatmap(y);
   renderGoalStatsTable(y);
   renderBothPieCharts();
+  renderGrowthStatsSection(y);
 }
 
 function renderDayMonthHeatmap(year) {
@@ -159,7 +177,6 @@ function renderGoalStatsTable(year) {
   const tMap = {};
   state.tasks.forEach((t) => { tMap[t.maCongViec] = t; });
 
-  // Tìm các công việc trong năm không thuộc mục tiêu nào
   const allLinkedTaskIds = new Set(state.goalTasks.map((l) => l.maCongViec));
   const unlinkedYearTasks = state.tasks.filter((t) => {
     const p = parseTaskDMY(t.ngayThucHien);
@@ -189,7 +206,6 @@ function renderGoalStatsTable(year) {
     return { key: gl.maMucTieu, gl, mc, tasks: tasksOfGoal, prog: computeTaskProgressStats(ids) };
   });
 
-  // Thống kê dòng Công việc không thuộc mục tiêu nào
   const unlinkedMc = Array(13).fill(0);
   unlinkedYearTasks.forEach((t) => {
     const p = parseTaskDMY(t.ngayThucHien);
@@ -225,7 +241,6 @@ function renderGoalStatsTable(year) {
     `;
   }).join('');
 
-  // Dòng thống kê các Công việc không thuộc mục tiêu nào
   const unlinkedKey = '__UNLINKED__';
   const isUnlinkedExpanded = state.expandedGoalStatsKey === unlinkedKey;
   const unlinkedRowHtml = `
@@ -249,7 +264,6 @@ function renderGoalStatsTable(year) {
 
   el.innerHTML = `<thead><tr>${head}</tr></thead><tbody>${goalRowsHtml}${unlinkedRowHtml}</tbody>`;
 
-  // Gắn sự kiện click mở / đóng danh sách công việc
   el.querySelectorAll('[data-goal-stats-key]').forEach((row) => {
     row.addEventListener('click', () => {
       const k = row.dataset.goalStatsKey;
@@ -266,7 +280,6 @@ function renderGoalStatsTable(year) {
     });
   });
 
-  // Gắn sự kiện click chỉnh sửa công việc
   el.querySelectorAll('[data-stats-edit-task]').forEach((item) => {
     item.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -296,6 +309,426 @@ function drawDonutSvg(items, total, chartEl, legendEl) {
   chartEl.innerHTML = `<svg width="210" height="210" viewBox="0 0 210 210">${svg}<circle cx="${cx}" cy="${cy}" r="48" fill="#fff"></circle><text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a">${total}</text><text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">CÔNG VIỆC</text></svg>`;
 }
 
+/* ==========================================================================
+   HÀNH TRÌNH PHÁT TRIỂN BẢN THÂN (KHO SÁCH + KHOÁ HỌC)
+   ========================================================================== */
+
+function buildGrowthHeatmapHtml(year, bookDayCounts, courseDayCounts) {
+  const now = getVietnamNow();
+  let maxDay = 0;
+  for (let m = 0; m < 12; m++) {
+    for (let d = 1; d <= 31; d++) {
+      const sum = bookDayCounts[m][d] + courseDayCounts[m][d];
+      if (sum > maxDay) maxDay = sum;
+    }
+  }
+
+  const head = '<th>Tháng \\ Ngày</th>' + Array.from({ length: 31 }, (_, i) => `<th>${i + 1}</th>`).join('') + '<th>Tổng</th>';
+  let body = '';
+
+  for (let m = 1; m <= 12; m++) {
+    const days = new Date(year, m, 0).getDate();
+    let monthTotal = 0;
+    let cells = `<td class="heatmap-month-label">Tháng ${m}</td>`;
+
+    for (let d = 1; d <= 31; d++) {
+      if (d > days) {
+        cells += `<td class="heatmap-invalid-day"></td>`;
+        continue;
+      }
+      const bVal = bookDayCounts[m - 1][d];
+      const cVal = courseDayCounts[m - 1][d];
+      const sum = bVal + cVal;
+      monthTotal += sum;
+      const tip = `${pad2(d)}/${pad2(m)}/${year}: ${sum} tiến độ (Sách: ${bVal} • Khoá học: ${cVal})`;
+      const isToday = year === now.getFullYear() && m === now.getMonth() + 1 && d === now.getDate();
+
+      cells += isToday
+        ? `<td class="heatmap-today-cell" title="${escapeHtml(tip)}">${sum}</td>`
+        : `<td style="${getGrowthHeatmapCellStyle(sum, maxDay)}" title="${escapeHtml(tip)}">${sum}</td>`;
+    }
+
+    body += `<tr>${cells}<td class="heatmap-total-col growth-total-col">${monthTotal}</td></tr>`;
+  }
+
+  return `<table class="heatmap-table growth-heatmap-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function buildGrowthMonthlyStackedChartHtml(year, bookMonthCounts, courseMonthCounts) {
+  const monthTotals = Array.from({ length: 12 }, (_, i) => bookMonthCounts[i] + courseMonthCounts[i]);
+  const w = 920, h = 285, pl = 48, pr = 28, pt = 34, pb = 42;
+  const pw = w - pl - pr, ph = h - pt - pb;
+  const yMax = Math.ceil(Math.max(...monthTotals, 4) / 4) * 4;
+
+  let grid = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = pt + ph - (ph * i) / 4;
+    grid += `
+      <line x1="${pl}" y1="${y}" x2="${w - pr}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="${i === 0 ? 'none' : '4 4'}" />
+      <text x="${pl - 10}" y="${y + 4}" text-anchor="end" font-size="11.5" font-weight="600" fill="#64748b">${Math.round((yMax / 4) * i)}</text>
+    `;
+  }
+
+  const slotW = pw / 12;
+  const barW = Math.min(44, slotW * 0.6);
+
+  const bars = monthTotals.map((tot, i) => {
+    const bCnt = bookMonthCounts[i];
+    const cCnt = courseMonthCounts[i];
+    const cx = pl + slotW * i + slotW / 2;
+    const x = cx - barW / 2;
+
+    const bH = (bCnt / yMax) * ph;
+    const cH = (cCnt / yMax) * ph;
+    const bY = pt + ph - bH;
+    const cY = bY - cH;
+    const topY = tot > 0 ? (cCnt > 0 ? cY : bY) - 8 : pt + ph - 8;
+    const tip = `Tháng ${i + 1}/${year}: ${tot} tiến độ (Sách: ${bCnt} • Khoá học: ${cCnt})`;
+
+    const bookRect = bCnt > 0
+      ? `<rect x="${x.toFixed(1)}" y="${bY.toFixed(1)}" width="${barW.toFixed(1)}" height="${bH.toFixed(1)}" rx="${cCnt > 0 ? 2 : 5}" fill="#10b981" stroke="#ffffff" stroke-width="1" />`
+      : '';
+    const courseRect = cCnt > 0
+      ? `<rect x="${x.toFixed(1)}" y="${cY.toFixed(1)}" width="${barW.toFixed(1)}" height="${cH.toFixed(1)}" rx="5" fill="#6366f1" stroke="#ffffff" stroke-width="1" />`
+      : '';
+
+    return `
+      <g class="growth-bar-group">
+        <title>${escapeHtml(tip)}</title>
+        ${tot === 0 ? `<rect x="${x.toFixed(1)}" y="${(pt + ph - 2).toFixed(1)}" width="${barW.toFixed(1)}" height="2" rx="1" fill="#e2e8f0" />` : ''}
+        ${bookRect}
+        ${courseRect}
+        <text x="${cx.toFixed(1)}" y="${topY.toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="${tot > 0 ? '#0f172a' : '#94a3b8'}">${tot}</text>
+        <text x="${cx.toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">T${i + 1}</text>
+      </g>
+    `;
+  }).join('');
+
+  return `
+    <div class="growth-bar-chart-wrap">
+      <svg class="line-chart-svg" viewBox="0 0 ${w} ${h}">
+        ${grid}
+        ${bars}
+      </svg>
+    </div>
+  `;
+}
+
+function buildGrowthProgressCardHtml(item) {
+  const isBook = item.kind === 'book';
+  const total = item.total;
+  const donePct = total ? (item.done / total) * 100 : 0;
+  const doingPct = total ? (item.doing / total) * 100 : 0;
+  const todoPct = total ? (item.todo / total) * 100 : 0;
+
+  const isCompleted = item.status === 'Đã đọc' || item.status === 'Đã học';
+  const statusCls = isCompleted ? 'pill-done' : (isBook ? 'pill-doing' : 'growth-pill-learning');
+  const doneFillCls = isBook ? 'growth-seg-book-done' : 'growth-seg-course-done';
+  const attr = isBook
+    ? `data-growth-open-book="${escapeHtml(item.id)}"`
+    : `data-growth-open-course="${escapeHtml(item.id)}"`;
+
+  const thumbHtml = item.image
+    ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" class="growth-thumb-img ${isBook ? 'is-book' : 'is-course'}" loading="lazy" />`
+    : `<div class="growth-thumb-fallback ${isBook ? 'is-book' : 'is-course'}">${isBook ? '📚' : '🎓'}</div>`;
+
+  const dateTags = [];
+  if (item.startDate) dateTags.push(`Bắt đầu: ${escapeHtml(item.startDate)}`);
+  if (item.endDate) dateTags.push(`Hoàn thành: ${escapeHtml(item.endDate)}`);
+
+  return `
+    <div class="growth-item-card" ${attr} title="Bấm để mở trang chi tiết ${isBook ? 'cuốn sách' : 'khoá học'}">
+      ${thumbHtml}
+      <div class="growth-item-main">
+        <div class="growth-item-top">
+          <span class="growth-item-title">${escapeHtml(item.title)}</span>
+          <span class="stat-pill ${statusCls}">${escapeHtml(item.status)}</span>
+        </div>
+        ${item.subtitle ? `<div class="growth-item-sub">${escapeHtml(item.subtitle)}</div>` : ''}
+        ${dateTags.length ? `<div class="growth-item-dates">${dateTags.join(' • ')}</div>` : ''}
+        ${total > 0 ? `
+          <div class="growth-progress-track">
+            <div class="${doneFillCls}" style="width:${donePct.toFixed(1)}%" title="Đã hoàn thành: ${item.done}"></div>
+            <div class="growth-seg-doing" style="width:${doingPct.toFixed(1)}%" title="Đang thực hiện: ${item.doing}"></div>
+            <div class="growth-seg-todo" style="width:${todoPct.toFixed(1)}%" title="Chưa thực hiện: ${item.todo}"></div>
+          </div>
+          <div class="growth-item-stats-row">
+            <span><strong>${item.done}/${total}</strong> mốc hoàn thành (<strong>${donePct.toFixed(0)}%</strong>)</span>
+            <span class="growth-item-breakdown">
+              ${item.doing ? `<i class="dot dot-doing"></i> ${item.doing}` : ''}
+              ${item.todo ? `<i class="dot dot-todo"></i> ${item.todo}` : ''}
+            </span>
+          </div>
+        ` : `<div class="growth-item-empty-prog">Chưa có mốc tiến độ nào</div>`}
+      </div>
+    </div>
+  `;
+}
+
+function renderGrowthStatsSection(year) {
+  const yearTextEl = document.getElementById('growthStatsYearText');
+  const kpiEl = document.getElementById('growthKpiContainer');
+  const noticeEl = document.getElementById('growthStatusNotice');
+  const legendBarEl = document.getElementById('growthChartLegendBar');
+  const dayLegendEl = document.getElementById('growthDayLegend');
+  const chartEl = document.getElementById('growthChartContainer');
+  const listEl = document.getElementById('growthProgressListContainer');
+  if (!kpiEl || !chartEl || !listEl) return;
+
+  if (yearTextEl) yearTextEl.textContent = `Năm ${year}`;
+
+  const mode = state.growthChartMode === 'month' ? 'month' : 'day';
+  document.querySelectorAll('[data-growth-mode]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.growthMode === mode);
+  });
+  if (dayLegendEl) dayLegendEl.classList.toggle('hidden', mode !== 'day');
+
+  // Kiểm tra lazy load song song Kho sách & Khoá học (chống gọi lặp vô hạn)
+  const booksErr = state.booksLoadError || '';
+  const coursesErr = state.coursesLoadError || '';
+  const needBooks = !state.booksLoaded && !booksErr && typeof triggerBooksLazyLoad === 'function';
+  const needCourses = !state.coursesLoaded && !coursesErr && typeof triggerCoursesLazyLoad === 'function';
+
+  if ((needBooks || needCourses) && !growthAwaitPromise) {
+    const jobs = [];
+    if (needBooks) jobs.push(triggerBooksLazyLoad(false));
+    if (needCourses) jobs.push(triggerCoursesLazyLoad(false));
+    if (jobs.length) {
+      growthAwaitPromise = Promise.all(jobs).finally(() => {
+        growthAwaitPromise = null;
+        if (state.activePage === 'stats') {
+          renderGrowthStatsSection(state.heatmapYear);
+        }
+      });
+    }
+  }
+
+  // Thông báo trạng thái tải / lỗi (nếu có)
+  if (noticeEl) {
+    if (booksErr || coursesErr) {
+      const msgs = [];
+      if (booksErr) msgs.push(`Kho sách: ${escapeHtml(booksErr)}`);
+      if (coursesErr) msgs.push(`Khoá học: ${escapeHtml(coursesErr)}`);
+      noticeEl.className = 'growth-notice-banner is-error';
+      noticeEl.innerHTML = `
+        <span>Không tải được đầy đủ dữ liệu (${msgs.join(' • ')}).</span>
+        <button type="button" class="btn-drawer-edit" data-retry-growth="1">Thử tải lại</button>
+      `;
+      noticeEl.querySelector('[data-retry-growth]')?.addEventListener('click', () => {
+        if (booksErr && typeof triggerBooksLazyLoad === 'function') triggerBooksLazyLoad(true);
+        if (coursesErr && typeof triggerCoursesLazyLoad === 'function') triggerCoursesLazyLoad(true);
+        renderGrowthStatsSection(state.heatmapYear);
+      });
+    } else if (!state.booksLoaded || !state.coursesLoaded) {
+      noticeEl.className = 'growth-notice-banner is-loading';
+      noticeEl.innerHTML = `<span>⏳ Đang tải đồng bộ dữ liệu Kho sách &amp; Khoá học ở chế độ nền...</span>`;
+    } else {
+      noticeEl.className = 'hidden';
+      noticeEl.innerHTML = '';
+    }
+  }
+
+  const books = state.books || [];
+  const bookProgress = state.bookProgress || [];
+  const courses = state.courses || [];
+  const courseProgress = state.courseProgress || [];
+
+  // Tổng hợp tiến độ Đã hoàn thành theo ngày & theo tháng trong năm đang xem
+  const bookDayCounts = Array.from({ length: 12 }, () => Array(32).fill(0));
+  const courseDayCounts = Array.from({ length: 12 }, () => Array(32).fill(0));
+  const bookMonthCounts = Array(12).fill(0);
+  const courseMonthCounts = Array(12).fill(0);
+  const activeDaySet = new Set();
+
+  let totalBookDoneYear = 0;
+  bookProgress.forEach((pr) => {
+    if (pr.trangThai !== 'Đã hoàn thành') return;
+    const p = parseTaskDMY(pr.ngayThucHien);
+    if (!p || p.y !== year || p.m < 1 || p.m > 12 || p.d < 1 || p.d > 31) return;
+    bookDayCounts[p.m - 1][p.d]++;
+    bookMonthCounts[p.m - 1]++;
+    activeDaySet.add(`${p.m}-${p.d}`);
+    totalBookDoneYear++;
+  });
+
+  let totalCourseDoneYear = 0;
+  courseProgress.forEach((pr) => {
+    if (pr.trangThai !== 'Đã hoàn thành') return;
+    const p = parseTaskDMY(pr.ngayThucHien);
+    if (!p || p.y !== year || p.m < 1 || p.m > 12 || p.d < 1 || p.d > 31) return;
+    courseDayCounts[p.m - 1][p.d]++;
+    courseMonthCounts[p.m - 1]++;
+    activeDaySet.add(`${p.m}-${p.d}`);
+    totalCourseDoneYear++;
+  });
+
+  const totalCombinedYear = totalBookDoneYear + totalCourseDoneYear;
+
+  // Lọc Sách hiển thị trong năm đang xem: Đang đọc OR (Đã đọc có NgayHoanThanh trong năm)
+  const visibleBooks = books
+    .filter((b) => {
+      if (b.trangThaiDoc === 'Đang đọc') return true;
+      if (b.trangThaiDoc === 'Đã đọc' && b.ngayHoanThanh) {
+        const p = parseTaskDMY(b.ngayHoanThanh);
+        return Boolean(p && p.y === year);
+      }
+      return false;
+    })
+    .sort((a, b) => {
+      const rankA = a.trangThaiDoc === 'Đang đọc' ? 0 : 1;
+      const rankB = b.trangThaiDoc === 'Đang đọc' ? 0 : 1;
+      if (rankA !== rankB) return rankA - rankB;
+      if (rankA === 1) return toGrowthDmyTs(b.ngayHoanThanh) - toGrowthDmyTs(a.ngayHoanThanh);
+      return a.tenSach.localeCompare(b.tenSach, 'vi');
+    });
+
+  // Lọc Khoá học hiển thị trong năm đang xem: Đang học OR (Đã học có NgayHoanThanh trong năm)
+  const visibleCourses = courses
+    .filter((c) => {
+      if (c.trangThaiHoc === 'Đang học') return true;
+      if (c.trangThaiHoc === 'Đã học' && c.ngayHoanThanh) {
+        const p = parseTaskDMY(c.ngayHoanThanh);
+        return Boolean(p && p.y === year);
+      }
+      return false;
+    })
+    .sort((a, b) => {
+      const rankA = a.trangThaiHoc === 'Đang học' ? 0 : 1;
+      const rankB = b.trangThaiHoc === 'Đang học' ? 0 : 1;
+      if (rankA !== rankB) return rankA - rankB;
+      if (rankA === 1) return toGrowthDmyTs(b.ngayHoanThanh) - toGrowthDmyTs(a.ngayHoanThanh);
+      return a.tenKhoaHoc.localeCompare(b.tenKhoaHoc, 'vi');
+    });
+
+  const booksDoneCount = visibleBooks.filter((b) => b.trangThaiDoc === 'Đã đọc').length;
+  const coursesDoneCount = visibleCourses.filter((c) => c.trangThaiHoc === 'Đã học').length;
+
+  // Render 4 ô KPI
+  kpiEl.innerHTML = `
+    <div class="growth-kpi-card kpi-total">
+      <span class="gk-label">Tổng tiến độ hoàn thành</span>
+      <strong class="gk-value">${totalCombinedYear}</strong>
+      <span class="gk-sub">📚 ${totalBookDoneYear} sách • 🎓 ${totalCourseDoneYear} khoá học</span>
+    </div>
+    <div class="growth-kpi-card kpi-book">
+      <span class="gk-label">Tiến độ đọc sách</span>
+      <strong class="gk-value">${totalBookDoneYear}</strong>
+      <span class="gk-sub">Hoàn thành ${booksDoneCount} cuốn năm ${year}</span>
+    </div>
+    <div class="growth-kpi-card kpi-course">
+      <span class="gk-label">Tiến độ khoá học</span>
+      <strong class="gk-value">${totalCourseDoneYear}</strong>
+      <span class="gk-sub">Hoàn thành ${coursesDoneCount} khoá năm ${year}</span>
+    </div>
+    <div class="growth-kpi-card kpi-days">
+      <span class="gk-label">Số ngày có học / đọc</span>
+      <strong class="gk-value">${activeDaySet.size}</strong>
+      <span class="gk-sub">Ngày có ít nhất 1 mốc hoàn thành</span>
+    </div>
+  `;
+
+  if (legendBarEl) {
+    legendBarEl.innerHTML = mode === 'month'
+      ? `
+        <span class="growth-leg-item"><i class="growth-swatch swatch-book"></i> Tiến độ đọc sách (${totalBookDoneYear})</span>
+        <span class="growth-leg-item"><i class="growth-swatch swatch-course"></i> Tiến độ khoá học (${totalCourseDoneYear})</span>
+        <span class="growth-leg-note">Di chuột lên từng cột để xem chi tiết</span>
+      `
+      : `
+        <span class="growth-leg-note">Mỗi ô thể hiện tổng tiến độ đọc sách + khoá học đã hoàn thành trong ngày (di chuột để xem chi tiết)</span>
+      `;
+  }
+
+  // Render biểu đồ chính theo chế độ đang chọn
+  chartEl.innerHTML = mode === 'month'
+    ? buildGrowthMonthlyStackedChartHtml(year, bookMonthCounts, courseMonthCounts)
+    : buildGrowthHeatmapHtml(year, bookDayCounts, courseDayCounts);
+
+  // Build danh sách thanh tiến độ Sách & Khoá học
+  const bookItemsHtml = !visibleBooks.length
+    ? `<div class="growth-empty-state">Chưa có cuốn sách nào đang đọc hoặc hoàn thành trong năm ${year}.</div>`
+    : visibleBooks.map((b) => {
+        const list = bookProgress.filter((p) => p.maSach === b.maSach);
+        return buildGrowthProgressCardHtml({
+          kind: 'book',
+          id: b.maSach,
+          title: b.tenSach,
+          subtitle: b.tacGia ? `Tác giả: ${b.tacGia}` : '',
+          image: b.hinhAnh || '',
+          status: b.trangThaiDoc,
+          startDate: b.ngayBatDau,
+          endDate: b.ngayHoanThanh,
+          total: list.length,
+          done: list.filter((x) => x.trangThai === 'Đã hoàn thành').length,
+          doing: list.filter((x) => x.trangThai === 'Đang thực hiện').length,
+          todo: list.filter((x) => x.trangThai === 'Chưa thực hiện').length
+        });
+      }).join('');
+
+  const courseItemsHtml = !visibleCourses.length
+    ? `<div class="growth-empty-state">Chưa có khoá học nào đang học hoặc hoàn thành trong năm ${year}.</div>`
+    : visibleCourses.map((c) => {
+        const list = courseProgress.filter((p) => p.maKhoaHoc === c.maKhoaHoc);
+        return buildGrowthProgressCardHtml({
+          kind: 'course',
+          id: c.maKhoaHoc,
+          title: c.tenKhoaHoc,
+          subtitle: c.moTa || '',
+          image: c.hinhAnh || '',
+          status: c.trangThaiHoc,
+          startDate: c.ngayBatDau,
+          endDate: c.ngayHoanThanh,
+          total: list.length,
+          done: list.filter((x) => x.trangThai === 'Đã hoàn thành').length,
+          doing: list.filter((x) => x.trangThai === 'Đang thực hiện').length,
+          todo: list.filter((x) => x.trangThai === 'Chưa thực hiện').length
+        });
+      }).join('');
+
+  listEl.innerHTML = `
+    <div class="growth-group-box">
+      <div class="growth-group-head">
+        <h4>📚 Tiến độ từng cuốn sách</h4>
+        <span class="growth-count-badge badge-book">${visibleBooks.length} cuốn</span>
+      </div>
+      <div class="growth-item-list">${bookItemsHtml}</div>
+    </div>
+
+    <div class="growth-group-box">
+      <div class="growth-group-head">
+        <h4>🎓 Tiến độ từng khoá học</h4>
+        <span class="growth-count-badge badge-course">${visibleCourses.length} khoá</span>
+      </div>
+      <div class="growth-item-list">${courseItemsHtml}</div>
+    </div>
+  `;
+
+  // Gắn sự kiện click mở chi tiết sách / khoá học
+  listEl.querySelectorAll('[data-growth-open-book]').forEach((card) => {
+    card.addEventListener('click', async () => {
+      const bookId = card.dataset.growthOpenBook;
+      if (typeof switchPage === 'function') {
+        await switchPage('books');
+        state.selectedBookId = bookId;
+        if (typeof renderBooksPage === 'function') renderBooksPage();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  });
+
+  listEl.querySelectorAll('[data-growth-open-course]').forEach((card) => {
+    card.addEventListener('click', async () => {
+      const courseId = card.dataset.growthOpenCourse;
+      if (typeof switchPage === 'function') {
+        await switchPage('courses');
+        state.selectedCourseId = courseId;
+        if (typeof renderCoursesPage === 'function') renderCoursesPage();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  });
+}
+
 function bindStatsEvents() {
   document.getElementById('btnPrevYear').addEventListener('click', () => {
     const btn = document.getElementById('btnPrevYear');
@@ -319,4 +752,13 @@ function bindStatsEvents() {
   document.getElementById('lineChartGroupFilter').addEventListener('change', (e) => { state.lineChartGroupFilter = e.target.value; renderMonthlyLineChart(state.heatmapYear); });
   document.getElementById('pieScopeSelect').addEventListener('change', (e) => { state.pieScope = e.target.value; document.getElementById('pieMonthSelect').classList.toggle('hidden', state.pieScope !== 'month'); renderBothPieCharts(); });
   document.getElementById('pieMonthSelect').addEventListener('change', (e) => { state.pieMonth = parseInt(e.target.value, 10); renderBothPieCharts(); });
+
+  document.querySelectorAll('[data-growth-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextMode = btn.dataset.growthMode;
+      if (state.growthChartMode === nextMode) return;
+      state.growthChartMode = nextMode;
+      renderGrowthStatsSection(state.heatmapYear);
+    });
+  });
 }
