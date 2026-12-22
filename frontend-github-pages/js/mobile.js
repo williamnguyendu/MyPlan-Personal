@@ -1,13 +1,13 @@
 /**
  * MY PLAN - MOBILE ENHANCEMENTS (Độc lập với code Desktop)
- * - Bottom bar 5 mục + Floating menu "Khác" (Sự kiện, Sức khoẻ, Thống kê, Cài đặt nhóm)
+ * - Bottom bar 5 mục + Floating menu "Khác" (Du lịch, Sự kiện, Sức khoẻ, Thống kê, Cài đặt nhóm)
  * - Tự động chuyển trang Thống kê thành Slide kèm dots điều hướng
  * - Tự động cuộn ưu tiên tới cột Ngày hiện tại (Lịch tuần) & Tháng hiện tại (Mục tiêu năm)
  */
 
 (function () {
   const MOBILE_BREAKPOINT = 768;
-  const MORE_PAGES = ['events', 'health', 'stats', 'groups'];
+  const MORE_PAGES = ['travel', 'events', 'health', 'stats', 'groups'];
 
   function isMobileView() {
     return window.innerWidth <= MOBILE_BREAKPOINT;
@@ -93,7 +93,6 @@
 
     document.getElementById('brandHome')?.addEventListener('click', closeMobileMoreMenu);
 
-    // Đồng bộ ngay trạng thái hiện tại
     syncMobileMoreNavState(typeof state !== 'undefined' ? state.activePage : 'calendar');
   }
 
@@ -165,7 +164,6 @@
         });
       }
     } else if (slider) {
-      // Khi mở rộng về màn hình Desktop, trả các .panel-card về vị trí gốc
       const cards = Array.from(slider.querySelectorAll(':scope > .panel-card'));
       cards.forEach((card) => pageStats.appendChild(card));
       slider.remove();
@@ -220,7 +218,6 @@
     });
   }
 
-  // Chờ partials HTML nạp xong từ loader.js mới khởi tạo giao diện mobile
   if (window.__PARTIALS_READY__) {
     initMobileEnhancements();
   } else {

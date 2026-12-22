@@ -6,7 +6,7 @@ async function switchPage(page) {
   if (typeof window.syncMobileMoreNavState === 'function') {
     window.syncMobileMoreNavState(page);
   }
-  ['goals', 'calendar', 'events', 'books', 'courses', 'health', 'stats', 'groups'].forEach((p) => {
+  ['goals', 'calendar', 'events', 'books', 'courses', 'travel', 'health', 'stats', 'groups'].forEach((p) => {
     const el = document.getElementById('page' + p.charAt(0).toUpperCase() + p.slice(1));
     if (el) el.classList.toggle('hidden', page !== p);
   });
@@ -26,6 +26,8 @@ async function renderCurrentPage() {
     renderBooksPage();
   } else if (state.activePage === 'courses') {
     renderCoursesPage();
+  } else if (state.activePage === 'travel') {
+    renderTravelPage();
   } else if (state.activePage === 'health') {
     await renderHealthPage();
   } else if (state.activePage === 'stats') {
@@ -73,6 +75,7 @@ async function initMyPlanApp() {
   bindEventEvents();
   bindBookEvents();
   bindCourseEvents();
+  bindTravelEvents();
   bindHealthEvents();
   bindStatsEvents();
   bindGroupEvents();
@@ -81,10 +84,11 @@ async function initMyPlanApp() {
   window.addEventListener('session-expired', showLoginScreen);
 
   if (localStorage.getItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN)) {
-    // Kích hoạt lazy load song song cho Sự kiện, Kho sách & Khoá học
+    // Kích hoạt lazy load song song cho Sự kiện, Kho sách, Khoá học & Du lịch
     if (typeof triggerEventsLazyLoad === 'function') triggerEventsLazyLoad(false);
     if (typeof triggerBooksLazyLoad === 'function') triggerBooksLazyLoad(false);
     if (typeof triggerCoursesLazyLoad === 'function') triggerCoursesLazyLoad(false);
+    if (typeof triggerTravelLazyLoad === 'function') triggerTravelLazyLoad(false);
 
     const res = await callApi('getInitData', { year: getVietnamNow().getFullYear() }, true, 'Đang tải kế hoạch năm hiện tại...');
     if (res && res.success) {

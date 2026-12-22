@@ -114,7 +114,8 @@
     gap: 4px;
   }
 
-  /* Ẩn 4 mục phụ khỏi thanh Bottom Bar (đưa vào Floating Menu "Khác") */
+  /* Ẩn các mục phụ khỏi thanh Bottom Bar (đưa vào Floating Menu "Khác") */
+  .sidebar-nav .nav-item[data-page="travel"],
   .sidebar-nav .nav-item[data-page="events"],
   .sidebar-nav .nav-item[data-page="health"],
   .sidebar-nav .nav-item[data-page="stats"],
@@ -177,7 +178,7 @@
     box-shadow: none;
   }
 
-  /* Chấm nhỏ trên nút Khác khi đang xem 1 trong 4 mục phụ */
+  /* Chấm nhỏ trên nút Khác khi đang xem 1 trong các mục phụ */
   .mobile-more-trigger.active::after {
     content: '';
     position: absolute;
@@ -312,6 +313,7 @@
     justify-content: center;
     flex-shrink: 0;
   }
+  .mmi-travel { background: #ecfdf5; color: #059669; }
   .mmi-events { background: #fff7ed; color: #ea580c; }
   .mmi-health { background: #fff1f2; color: #e11d48; }
   .mmi-stats { background: #eff6ff; color: #2563eb; }
@@ -412,7 +414,6 @@
     font-size: 11.5px;
   }
 
-  /* Mỗi cột Ngày (Lịch tuần) hoặc Tháng (Mục tiêu năm) rộng vừa 1 màn hình mobile */
   .week-table th:not(.group-col-header),
   .week-table td:not(.group-name-cell),
   .goals-matrix-table th:not(.group-col-header),
@@ -423,14 +424,12 @@
     scroll-snap-align: start;
   }
 
-  /* Luôn hiện nút + Tạo nhanh trên thiết bị cảm ứng (vì không có hover) */
   .cell-add-btn {
     opacity: 1 !important;
     padding: 7px;
     font-size: 12px;
   }
 
-  /* Lịch tháng trên di động: cho phép vuốt ngang dễ đọc */
   .month-grid-wrapper {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;

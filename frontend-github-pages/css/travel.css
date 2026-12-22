@@ -1,0 +1,577 @@
+/* ==========================================================================
+   TRANG DU LỊCH: BỐ CỤC 2 NỬA (BẢN ĐỒ VIỆT NAM 34 TỈNH/THÀNH + TIMELINE)
+   ========================================================================== */
+
+.travel-split-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.travel-map-panel,
+.travel-timeline-panel {
+  margin-bottom: 0;
+  border-radius: 18px;
+}
+
+.travel-map-panel {
+  background: linear-gradient(180deg, #ffffff 0%, #f4fbff 100%);
+  border: 1px solid #bae6fd;
+  position: sticky;
+  top: 84px;
+}
+
+.travel-map-head,
+.travel-timeline-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.travel-map-head h3,
+.travel-timeline-head h3 {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.travel-map-head p,
+.travel-timeline-head p {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Thanh chỉ số nhanh trên bản đồ */
+.travel-summary-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.travel-stat-chip {
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: var(--shadow-xs);
+}
+.travel-stat-chip span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+}
+.travel-stat-chip strong {
+  font-size: 19px;
+  font-weight: 800;
+  color: #0369a1;
+  line-height: 1.2;
+}
+.travel-stat-chip.tsc-emerald strong { color: #059669; }
+.travel-stat-chip.tsc-amber strong { color: #d97706; }
+
+/* Khung sân khấu bản đồ Việt Nam */
+.travel-map-stage {
+  position: relative;
+  border-radius: 16px;
+  border: 1px solid #bae6fd;
+  background: radial-gradient(circle at 65% 38%, #ecfeff 0%, #e0f2fe 55%, #dbeafe 100%);
+  overflow: hidden;
+  padding: 10px 10px 8px;
+}
+
+.travel-map-zoom-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tmz-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid #bae6fd;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0369a1;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.1);
+  transition: all 0.14s ease;
+}
+.tmz-btn.tmz-reset { font-size: 11px; }
+.tmz-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+.vietnam-map-container {
+  width: 100%;
+  height: 610px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+.vietnam-map-container:active { cursor: grabbing; }
+
+.vn-map-svg {
+  width: 100%;
+  height: 100%;
+  max-height: 610px;
+  display: block;
+}
+
+/* Vùng tỉnh/thành trên bản đồ */
+.vn-province-region {
+  stroke: #ffffff;
+  stroke-width: 1.35;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: filter 0.15s ease, opacity 0.15s ease, stroke-width 0.15s ease;
+}
+.vn-province-region:hover {
+  filter: brightness(0.92);
+  stroke: #0f172a;
+  stroke-width: 2;
+}
+.vn-province-region.is-selected {
+  stroke: #f59e0b;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.65));
+}
+
+.vn-province-region.lvl-0 { fill: #e2e8f0; }
+.vn-province-region.lvl-1 { fill: #6ee7b7; }
+.vn-province-region.lvl-2 { fill: #10b981; }
+.vn-province-region.lvl-3 { fill: #047857; }
+
+.vn-coast-outline {
+  fill: none;
+  stroke: #0369a1;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.vn-island-group {
+  cursor: pointer;
+}
+.vn-island-dot {
+  transition: transform 0.15s ease, fill 0.15s ease;
+}
+.vn-island-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  fill: #0369a1;
+  letter-spacing: 0.15px;
+  pointer-events: none;
+}
+.vn-sea-label {
+  font-size: 12px;
+  font-weight: 800;
+  fill: #0284c7;
+  opacity: 0.34;
+  letter-spacing: 2.5px;
+  pointer-events: none;
+}
+
+/* Chấm tỉnh & huy hiệu số lượt ghé thăm trên bản đồ */
+.vn-pin-group {
+  cursor: pointer;
+}
+.vn-unvisited-dot {
+  fill: #94a3b8;
+  stroke: #ffffff;
+  stroke-width: 1.1;
+  opacity: 0.85;
+}
+.vn-count-badge-circle {
+  fill: #0f172a;
+  stroke: #ffffff;
+  stroke-width: 1.6;
+  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.32));
+}
+.vn-count-badge-circle.is-selected {
+  fill: #d97706;
+}
+.vn-count-badge-text {
+  fill: #ffffff;
+  font-size: 9.5px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.vn-province-short-lbl {
+  font-size: 7.4px;
+  font-weight: 700;
+  fill: #334155;
+  text-anchor: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.88);
+  stroke-width: 2.2px;
+  stroke-linejoin: round;
+}
+.vn-province-short-lbl.is-visited {
+  fill: #064e3b;
+  font-weight: 800;
+}
+
+.travel-map-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 8px 6px 2px;
+  border-top: 1px dashed rgba(2, 132, 199, 0.25);
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+}
+.tml-item { display: inline-flex; align-items: center; gap: 6px; }
+.tml-swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  display: inline-block;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+.tml-0 { background: #e2e8f0; }
+.tml-1 { background: #6ee7b7; }
+.tml-2 { background: #10b981; }
+.tml-3 { background: #047857; }
+
+/* Tooltip nổi khi rê chuột lên tỉnh thành trên bản đồ */
+.travel-map-tooltip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  min-width: 215px;
+  max-width: 295px;
+  background: rgba(15, 23, 42, 0.96);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 13px;
+  padding: 11px 13px;
+  box-shadow: 0 16px 34px -8px rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.tmt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.tmt-name { font-size: 13.5px; font-weight: 800; color: #ffffff; }
+.tmt-count {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #10b981;
+  color: #ffffff;
+  white-space: nowrap;
+}
+.tmt-count.is-zero { background: #475569; }
+.tmt-dates-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-bottom: 5px;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  padding-top: 6px;
+}
+.tmt-dates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 150px;
+  overflow: hidden;
+}
+.tmt-date-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 12px;
+  color: #e2e8f0;
+}
+.tmt-date-pill {
+  font-weight: 800;
+  color: #38bdf8;
+  white-space: nowrap;
+}
+.tmt-place {
+  color: #cbd5e1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tmt-empty {
+  font-size: 12px;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+/* NỬA PHẢI: TIMELINE DU LỊCH */
+.travel-search-box {
+  max-width: 260px;
+  min-width: 190px;
+}
+
+.travel-active-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  color: #065f46;
+  border-radius: 11px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.travel-clear-filter-btn {
+  border: 1px solid #34d399;
+  background: #ffffff;
+  color: #047857;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.travel-clear-filter-btn:hover {
+  background: #059669;
+  color: #ffffff;
+}
+
+.travel-timeline-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.travel-year-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.travel-year-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f0f9ff 0%, #ecfdf5 100%);
+  border: 1px solid #bae6fd;
+}
+.travel-year-label {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #0369a1;
+}
+.travel-year-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  background: #ffffff;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.travel-year-timeline {
+  position: relative;
+  padding-left: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.travel-year-timeline::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0ea5e9 0%, #10b981 100%);
+  opacity: 0.35;
+}
+
+.travel-tl-card {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-left: 4px solid #10b981;
+  border-radius: 14px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+.travel-tl-card:hover {
+  transform: translateX(3px);
+  border-color: #6ee7b7;
+  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.14);
+}
+.travel-tl-dot {
+  position: absolute;
+  left: -23px;
+  top: 17px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #10b981;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 0 2px #a7f3d0;
+}
+
+.travel-tl-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.travel-tl-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.travel-date-chip {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #0369a1;
+  background: #e0f2fe;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.travel-province-chip {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #065f46;
+  background: #d1fae5;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.travel-tl-place {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.35;
+}
+.travel-tl-review {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.travel-tl-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.travel-maps-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 4px 10px;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: all 0.14s ease;
+}
+.travel-maps-link:hover {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.travel-tl-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+@media (max-width: 1080px) {
+  .travel-split-layout {
+    grid-template-columns: 1fr;
+  }
+  .travel-map-panel {
+    position: static;
+  }
+  .vietnam-map-container,
+  .vn-map-svg {
+    height: 500px;
+    max-height: 500px;
+  }
+}
+
+@media (max-width: 768px) {
+  .travel-summary-bar {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .travel-stat-chip {
+    padding: 8px 9px;
+  }
+  .travel-stat-chip strong {
+    font-size: 16px;
+  }
+  .vietnam-map-container,
+  .vn-map-svg {
+    height: 430px;
+    max-height: 430px;
+  }
+  .travel-search-box {
+    max-width: 100%;
+    width: 100%;
+  }
+}

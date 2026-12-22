@@ -1,0 +1,78 @@
+<section id="pageTravel" class="page-section hidden">
+  <div class="section-header">
+    <div>
+      <h2>Bản đồ &amp; Nhật ký Du lịch Việt Nam</h2>
+      <p>Đánh dấu những vùng đất đã khám phá qua 34 tỉnh, thành phố sau sáp nhập và lưu lại hành trình theo năm</p>
+    </div>
+    <div class="events-header-actions">
+      <button type="button" id="btnTravelRefresh" class="btn-health-refresh" title="Đồng bộ lại dữ liệu du lịch">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+          <path d="M16 16h5v5"></path>
+        </svg>
+        <span>Làm mới</span>
+      </button>
+      <button type="button" id="btnAddTravel" class="btn-primary">+ Thêm địa điểm khám phá</button>
+    </div>
+  </div>
+
+  <!-- BỐ CỤC CHIA 2 NỬA: TRÁI (BẢN ĐỒ VIỆT NAM) - PHẢI (TIMELINE DU LỊCH) -->
+  <div class="travel-split-layout">
+    <!-- NỬA TRÁI: BẢN ĐỒ VIỆT NAM (34 TỈNH/THÀNH SAU SÁP NHẬP) -->
+    <div class="panel-card travel-map-panel">
+      <div class="travel-map-head">
+        <div>
+          <h3>🗺️ Bản đồ Việt Nam (34 tỉnh/thành)</h3>
+          <p id="travelMapSubtitle">Rê chuột lên tỉnh để xem các ngày ghé thăm • Bấm vào tỉnh để lọc timeline</p>
+        </div>
+        <div class="filter-inline">
+          <label for="travelYearFilter">Năm:</label>
+          <select id="travelYearFilter" class="clean-select">
+            <option value="ALL">Tất cả các năm</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="travelSummaryBar" class="travel-summary-bar"></div>
+
+      <div class="travel-map-stage">
+        <div class="travel-map-zoom-controls" aria-label="Điều khiển thu phóng bản đồ">
+          <button type="button" id="btnTravelZoomIn" class="tmz-btn" title="Phóng to">+</button>
+          <button type="button" id="btnTravelZoomOut" class="tmz-btn" title="Thu nhỏ">&minus;</button>
+          <button type="button" id="btnTravelZoomReset" class="tmz-btn tmz-reset" title="Khôi phục góc nhìn">1:1</button>
+        </div>
+
+        <div id="vietnamMapContainer" class="vietnam-map-container"></div>
+
+        <div class="travel-map-legend">
+          <span class="tml-item"><i class="tml-swatch tml-0"></i> Chưa đi (0)</span>
+          <span class="tml-item"><i class="tml-swatch tml-1"></i> 1 lần</span>
+          <span class="tml-item"><i class="tml-swatch tml-2"></i> 2–3 lần</span>
+          <span class="tml-item"><i class="tml-swatch tml-3"></i> 4+ lần</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- NỬA PHẢI: TIMELINE DU LỊCH THEO NĂM (NGÀY MỚI NHẤT TRÊN ĐẦU) -->
+    <div class="panel-card travel-timeline-panel">
+      <div class="travel-timeline-head">
+        <div>
+          <h3>📍 Timeline hành trình du lịch</h3>
+          <p id="travelTimelineMeta">Hiển thị ngày mới nhất ở trên cùng, gom nhóm theo năm</p>
+        </div>
+        <div class="events-search-box travel-search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="travelSearchInput" placeholder="Tìm tỉnh, địa điểm, đánh giá..." autocomplete="off" />
+        </div>
+      </div>
+
+      <div id="travelActiveFilterBar" class="travel-active-filter hidden"></div>
+      <div id="travelTimelineContainer" class="travel-timeline-body"></div>
+    </div>
+  </div>
+</section>
