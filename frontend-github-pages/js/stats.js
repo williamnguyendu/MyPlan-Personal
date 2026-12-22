@@ -2,6 +2,8 @@ state.expandedGoalStatsKey = state.expandedGoalStatsKey || null;
 state.growthChartMode = state.growthChartMode || 'day'; // 'day' | 'month'
 
 let growthAwaitPromise = null;
+let pieTooltipEl = null;
+let pieTooltipGlobalBound = false;
 
 function initPieMonthOptions() {
   const sel = document.getElementById('pieMonthSelect');
@@ -39,6 +41,7 @@ function toGrowthDmyTs(dmy) {
 
 function renderStatsPage() {
   const y = state.heatmapYear;
+  hidePieTooltip();
   document.getElementById('heatmapYearLabel').textContent = y;
   document.getElementById('lineChartYearText').textContent = `Năm ${y}`;
   document.getElementById('groupHeatmapYearText').textContent = `Năm ${y}`;
@@ -289,24 +292,190 @@ function renderGoalStatsTable(year) {
   });
 }
 
+/* ==========================================================================
+   BIỂU ĐỒ TRÒN TỶ TRỌNG CÔNG VIỆC (TOOLTIP NỔI + SẮP XẾP GIẢM DẦN)
+   ========================================================================== */
+
+function getOrCreatePieTooltipEl() {
+  if (!pieTooltipEl) {
+    pieTooltipEl = document.createElement('div');
+    pieTooltipEl.id = 'pieChartTooltip';
+    pieTooltipEl.className = 'pie-floating-tooltip hidden';
+    pieTooltipEl.setAttribute('role', 'tooltip');
+    document.body.appendChild(pieTooltipEl);
+  }
+  return pieTooltipEl;
+}
+
+function hidePieTooltip() {
+  if (pieTooltipEl) pieTooltipEl.classList.add('hidden');
+}
+
+function positionPieTooltip(event, tipEl) {
+  const pad = 12;
+  const offset = 14;
+  const rect = tipEl.getBoundingClientRect();
+  let left = event.clientX + offset;
+  let top = event.clientY + offset;
+
+  if (left + rect.width > window.innerWidth - pad) {
+    left = Math.max(pad, event.clientX - rect.width - offset);
+  }
+  if (top + rect.height > window.innerHeight - pad) {
+    top = Math.max(pad, event.clientY - rect.height - offset);
+  }
+
+  tipEl.style.left = `${left}px`;
+  tipEl.style.top = `${top}px`;
+}
+
 function renderBothPieCharts() {
+  hidePieTooltip();
   const y = state.heatmapYear, sc = state.pieScope, mo = state.pieMonth;
   document.getElementById('piePeriodSubtitle').textContent = sc === 'month' ? `Dữ liệu kỳ: Tháng ${pad2(mo)}/${y}` : `Dữ liệu kỳ: Toàn bộ năm ${y}`;
   const groups = getAllGroupsSorted(), gCnt = {}, gType = {}, tCnt = { 'Cá nhân': 0, 'Công ty': 0 };
   groups.forEach((g) => { gCnt[g.maNhomCongViec] = 0; gType[g.maNhomCongViec] = g.loaiCongViec || 'Cá nhân'; });
   let tot = 0;
   state.tasks.forEach((t) => { const p = parseTaskDMY(t.ngayThucHien); if (!p || p.y !== y || (sc === 'month' && p.m !== mo)) return; gCnt[t.nhomCongViec] = (gCnt[t.nhomCongViec] || 0) + 1; tCnt[gType[t.nhomCongViec] || 'Cá nhân']++; tot++; });
-  drawDonutSvg(groups.map((g, i) => ({ name: g.tenNhomCongViec, count: gCnt[g.maNhomCongViec] || 0, pct: tot ? ((gCnt[g.maNhomCongViec] || 0) / tot) * 100 : 0, color: PIE_PALETTE[i % PIE_PALETTE.length] })), tot, document.getElementById('pieChartContainer'), document.getElementById('pieLegendContainer'));
-  drawDonutSvg(['Cá nhân', 'Công ty'].map((n) => ({ name: n, count: tCnt[n] || 0, pct: tot ? ((tCnt[n] || 0) / tot) * 100 : 0, color: TYPE_COLORS[n] })), tot, document.getElementById('typePieChartContainer'), document.getElementById('typePieLegendContainer'));
+
+  const groupItems = groups.map((g, i) => ({
+    name: g.tenNhomCongViec,
+    count: gCnt[g.maNhomCongViec] || 0,
+    pct: tot ? ((gCnt[g.maNhomCongViec] || 0) / tot) * 100 : 0,
+    color: PIE_PALETTE[i % PIE_PALETTE.length]
+  }));
+  const typeItems = ['Cá nhân', 'Công ty'].map((n) => ({
+    name: n,
+    count: tCnt[n] || 0,
+    pct: tot ? ((tCnt[n] || 0) / tot) * 100 : 0,
+    color: TYPE_COLORS[n]
+  }));
+
+  drawDonutSvg(groupItems, tot, document.getElementById('pieChartContainer'), document.getElementById('pieLegendContainer'), 'Nhóm công việc');
+  drawDonutSvg(typeItems, tot, document.getElementById('typePieChartContainer'), document.getElementById('typePieLegendContainer'), 'Loại công việc');
 }
 
-function drawDonutSvg(items, total, chartEl, legendEl) {
-  legendEl.innerHTML = items.map((it) => `<div class="pie-legend-row"><div class="pie-legend-left"><span class="pie-color-swatch" style="background:${it.color};"></span><span>${escapeHtml(it.name)}</span></div><div class="pie-legend-right"><span class="pie-count-badge">${it.count} việc</span><span class="pie-pct-badge">${it.pct.toFixed(1)}%</span></div></div>`).join('');
-  if (!total) { chartEl.innerHTML = `<div class="pie-empty-state">Chưa có công việc nào trong kỳ này</div>`; return; }
-  const nz = items.filter((i) => i.count > 0), cx = 105, cy = 105, r = 92; let svg = '';
-  if (nz.length === 1) svg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${nz[0].color}" class="pie-slice"><title>${escapeHtml(nz[0].name)}: 100%</title></circle>`;
-  else { let a = -Math.PI / 2; nz.forEach((it) => { const sa = (it.count / total) * Math.PI * 2, ea = a + sa; svg += `<path d="M ${cx} ${cy} L ${(cx + r * Math.cos(a)).toFixed(3)} ${(cy + r * Math.sin(a)).toFixed(3)} A ${r} ${r} 0 ${sa > Math.PI ? 1 : 0} 1 ${(cx + r * Math.cos(ea)).toFixed(3)} ${(cy + r * Math.sin(ea)).toFixed(3)} Z" fill="${it.color}" stroke="#fff" stroke-width="2" class="pie-slice"><title>${escapeHtml(it.name)}: ${it.count} (${it.pct.toFixed(1)}%)</title></path>`; a = ea; }); }
-  chartEl.innerHTML = `<svg width="210" height="210" viewBox="0 0 210 210">${svg}<circle cx="${cx}" cy="${cy}" r="48" fill="#fff"></circle><text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a">${total}</text><text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">CÔNG VIỆC</text></svg>`;
+function drawDonutSvg(items, total, chartEl, legendEl, labelType = 'Nhóm công việc') {
+  if (!chartEl || !legendEl) return;
+
+  // Sắp xếp tỷ lệ từ cao xuống thấp (bằng nhau thì xếp theo tên tiếng Việt)
+  const indexedItems = [...items]
+    .sort((a, b) => b.count - a.count || b.pct - a.pct || a.name.localeCompare(b.name, 'vi'))
+    .map((it, idx) => ({ ...it, _idx: idx }));
+
+  const itemByIdx = {};
+  indexedItems.forEach((it) => { itemByIdx[it._idx] = it; });
+
+  legendEl.innerHTML = indexedItems.map((it) => `
+    <div class="pie-legend-row" data-legend-idx="${it._idx}">
+      <div class="pie-legend-left">
+        <span class="pie-color-swatch" style="background:${it.color};"></span>
+        <span>${escapeHtml(it.name)}</span>
+      </div>
+      <div class="pie-legend-right">
+        <span class="pie-count-badge">${it.count} việc</span>
+        <span class="pie-pct-badge">${it.pct.toFixed(1)}%</span>
+      </div>
+    </div>
+  `).join('');
+
+  if (!total) {
+    chartEl.innerHTML = `<div class="pie-empty-state">Chưa có công việc nào trong kỳ này</div>`;
+    return;
+  }
+
+  const nz = indexedItems.filter((i) => i.count > 0);
+  const cx = 105, cy = 105, r = 92;
+  let svg = '';
+
+  if (nz.length === 1) {
+    const it = nz[0];
+    svg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${it.color}" stroke="#fff" stroke-width="2" class="pie-slice" data-slice-idx="${it._idx}"><title>${escapeHtml(it.name)} — Tổng: ${it.count} công việc (${it.pct.toFixed(1)}%)</title></circle>`;
+  } else {
+    let a = -Math.PI / 2;
+    nz.forEach((it) => {
+      const sa = (it.count / total) * Math.PI * 2;
+      const ea = a + sa;
+      svg += `<path d="M ${cx} ${cy} L ${(cx + r * Math.cos(a)).toFixed(3)} ${(cy + r * Math.sin(a)).toFixed(3)} A ${r} ${r} 0 ${sa > Math.PI ? 1 : 0} 1 ${(cx + r * Math.cos(ea)).toFixed(3)} ${(cy + r * Math.sin(ea)).toFixed(3)} Z" fill="${it.color}" stroke="#fff" stroke-width="2" class="pie-slice" data-slice-idx="${it._idx}"><title>${escapeHtml(it.name)} — Tổng: ${it.count} công việc (${it.pct.toFixed(1)}%)</title></path>`;
+      a = ea;
+    });
+  }
+
+  chartEl.innerHTML = `
+    <svg width="210" height="210" viewBox="0 0 210 210">
+      ${svg}
+      <circle cx="${cx}" cy="${cy}" r="48" fill="#fff"></circle>
+      <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" style="pointer-events:none;">${total}</text>
+      <text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b" style="pointer-events:none;">CÔNG VIỆC</text>
+    </svg>
+  `;
+
+  const svgEl = chartEl.querySelector('svg');
+  const setActivePair = (idxStr) => {
+    svgEl.classList.toggle('has-slice-hover', idxStr !== null);
+    chartEl.querySelectorAll('.pie-slice').forEach((s) => {
+      s.classList.toggle('is-active', idxStr !== null && s.dataset.sliceIdx === idxStr);
+    });
+    legendEl.querySelectorAll('.pie-legend-row').forEach((row) => {
+      row.classList.toggle('is-active', idxStr !== null && row.dataset.legendIdx === idxStr);
+    });
+  };
+
+  const showTooltipForItem = (event, it) => {
+    const tipEl = getOrCreatePieTooltipEl();
+    tipEl.innerHTML = `
+      <div class="pie-tt-head">
+        <span class="pie-color-swatch" style="background:${it.color};"></span>
+        <span class="pie-tt-title">${escapeHtml(it.name)}</span>
+      </div>
+      <div class="pie-tt-type">${escapeHtml(labelType)}</div>
+      <div class="pie-tt-metrics">
+        <div class="pie-tt-row">
+          <span>Tổng số công việc</span>
+          <strong>${it.count} công việc</strong>
+        </div>
+        <div class="pie-tt-row">
+          <span>Tỷ lệ</span>
+          <strong class="pie-tt-pct">${it.pct.toFixed(1)}%</strong>
+        </div>
+      </div>
+    `;
+    tipEl.classList.remove('hidden');
+    positionPieTooltip(event, tipEl);
+  };
+
+  chartEl.querySelectorAll('.pie-slice').forEach((slice) => {
+    const idxStr = slice.dataset.sliceIdx;
+    const it = itemByIdx[idxStr];
+    if (!it) return;
+
+    slice.addEventListener('mouseenter', (e) => {
+      setActivePair(idxStr);
+      showTooltipForItem(e, it);
+    });
+    slice.addEventListener('mousemove', (e) => {
+      const tipEl = getOrCreatePieTooltipEl();
+      if (!tipEl.classList.contains('hidden')) {
+        positionPieTooltip(e, tipEl);
+      }
+    });
+    slice.addEventListener('mouseleave', () => {
+      setActivePair(null);
+      hidePieTooltip();
+    });
+  });
+
+  svgEl.addEventListener('mouseleave', () => {
+    setActivePair(null);
+    hidePieTooltip();
+  });
+
+  // Rê chuột vào dòng danh sách bên dưới cũng làm nổi bật phần tương ứng trên biểu đồ
+  legendEl.querySelectorAll('.pie-legend-row').forEach((row) => {
+    const idxStr = row.dataset.legendIdx;
+    row.addEventListener('mouseenter', () => setActivePair(idxStr));
+    row.addEventListener('mouseleave', () => setActivePair(null));
+  });
 }
 
 /* ==========================================================================
@@ -483,7 +652,6 @@ function renderGrowthStatsSection(year) {
   });
   if (dayLegendEl) dayLegendEl.classList.toggle('hidden', mode !== 'day');
 
-  // Kiểm tra lazy load song song Kho sách & Khoá học (chống gọi lặp vô hạn)
   const booksErr = state.booksLoadError || '';
   const coursesErr = state.coursesLoadError || '';
   const needBooks = !state.booksLoaded && !booksErr && typeof triggerBooksLazyLoad === 'function';
@@ -503,7 +671,6 @@ function renderGrowthStatsSection(year) {
     }
   }
 
-  // Thông báo trạng thái tải / lỗi (nếu có)
   if (noticeEl) {
     if (booksErr || coursesErr) {
       const msgs = [];
@@ -533,7 +700,6 @@ function renderGrowthStatsSection(year) {
   const courses = state.courses || [];
   const courseProgress = state.courseProgress || [];
 
-  // Tổng hợp tiến độ Đã hoàn thành theo ngày & theo tháng trong năm đang xem
   const bookDayCounts = Array.from({ length: 12 }, () => Array(32).fill(0));
   const courseDayCounts = Array.from({ length: 12 }, () => Array(32).fill(0));
   const bookMonthCounts = Array(12).fill(0);
@@ -564,7 +730,6 @@ function renderGrowthStatsSection(year) {
 
   const totalCombinedYear = totalBookDoneYear + totalCourseDoneYear;
 
-  // Lọc Sách hiển thị trong năm đang xem: Đang đọc OR (Đã đọc có NgayHoanThanh trong năm)
   const visibleBooks = books
     .filter((b) => {
       if (b.trangThaiDoc === 'Đang đọc') return true;
@@ -582,7 +747,6 @@ function renderGrowthStatsSection(year) {
       return a.tenSach.localeCompare(b.tenSach, 'vi');
     });
 
-  // Lọc Khoá học hiển thị trong năm đang xem: Đang học OR (Đã học có NgayHoanThanh trong năm)
   const visibleCourses = courses
     .filter((c) => {
       if (c.trangThaiHoc === 'Đang học') return true;
@@ -603,7 +767,6 @@ function renderGrowthStatsSection(year) {
   const booksDoneCount = visibleBooks.filter((b) => b.trangThaiDoc === 'Đã đọc').length;
   const coursesDoneCount = visibleCourses.filter((c) => c.trangThaiHoc === 'Đã học').length;
 
-  // Render 4 ô KPI
   kpiEl.innerHTML = `
     <div class="growth-kpi-card kpi-total">
       <span class="gk-label">Tổng tiến độ hoàn thành</span>
@@ -639,12 +802,10 @@ function renderGrowthStatsSection(year) {
       `;
   }
 
-  // Render biểu đồ chính theo chế độ đang chọn
   chartEl.innerHTML = mode === 'month'
     ? buildGrowthMonthlyStackedChartHtml(year, bookMonthCounts, courseMonthCounts)
     : buildGrowthHeatmapHtml(year, bookDayCounts, courseDayCounts);
 
-  // Build danh sách thanh tiến độ Sách & Khoá học
   const bookItemsHtml = !visibleBooks.length
     ? `<div class="growth-empty-state">Chưa có cuốn sách nào đang đọc hoặc hoàn thành trong năm ${year}.</div>`
     : visibleBooks.map((b) => {
@@ -703,7 +864,6 @@ function renderGrowthStatsSection(year) {
     </div>
   `;
 
-  // Gắn sự kiện click mở chi tiết sách / khoá học
   listEl.querySelectorAll('[data-growth-open-book]').forEach((card) => {
     card.addEventListener('click', async () => {
       const bookId = card.dataset.growthOpenBook;
@@ -730,6 +890,13 @@ function renderGrowthStatsSection(year) {
 }
 
 function bindStatsEvents() {
+  if (!pieTooltipGlobalBound) {
+    pieTooltipGlobalBound = true;
+    window.addEventListener('scroll', hidePieTooltip, true);
+    window.addEventListener('blur', hidePieTooltip);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePieTooltip(); });
+  }
+
   document.getElementById('btnPrevYear').addEventListener('click', () => {
     const btn = document.getElementById('btnPrevYear');
     withClickGuard('statsPrevYear', btn, async () => {
